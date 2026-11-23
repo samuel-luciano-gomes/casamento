@@ -278,10 +278,9 @@
     padrinhos: { desc: 'Padrinhos, madrinhas, daminhas e pajens.', campos: [T, { k: 'texto', l: 'Texto (opcional)', t: 'textarea' }, { k: 'itens', t: 'lista', l: 'Pessoas', item: 'Pessoa',
       novo: { nome: '', papel: 'Padrinho', foto: '' }, rotulo: (x) => [x.nome, x.papel].filter(Boolean).join(' · '),
       campos: [{ k: 'nome', l: 'Nome' }, { k: 'papel', l: 'Papel', ph: 'Madrinha, Padrinho, Daminha…' }, { k: 'foto', l: 'Foto (opcional)', t: 'imagem', max: 600 }] }] },
-    rsvp: { desc: 'As respostas chegam na aba Convidados.', campos: [T,
+    rsvp: { desc: 'Cada convidado confirma com o próprio nome. As respostas chegam na aba Convidados.', campos: [T,
       { k: 'texto', l: 'Texto (opcional)', t: 'textarea', dica: 'Se ficar vazio, mostramos o prazo.' },
       { k: 'prazo', l: 'Confirmar até', ph: '15 de abril de 2027' },
-      { k: 'maxAcomp', l: 'Máximo de acompanhantes por convidado', t: 'number', min: 0, max: 20, dica: 'Use 0 para não perguntar acompanhantes.' },
       { k: 'pedirTelefone', l: 'Pedir telefone do convidado', t: 'toggle' },
       { k: 'whatsapp', l: 'WhatsApp dos noivos (opcional)', ph: '5531999999999', dica: 'Com DDI e DDD, só números. Depois de confirmar, o convidado pode avisar também pelo WhatsApp.' }] },
     presentes: { desc: 'Presentes de verdade (com link da loja; o convidado reserva para ninguém dar repetido) e cotas em PIX. Quem reservou aparece na aba Presentes.',
@@ -474,18 +473,19 @@
   }
   function desenharConvidados() {
     const vao = confirmacoes.filter((c) => c.vai), nao = confirmacoes.filter((c) => !c.vai);
-    const pessoas = vao.reduce((s, c) => s + 1 + (c.acompanhantes || 0), 0);
+    const pl = (n, um, varios) => (n === 1 ? um : varios);
     $('#cntConv').textContent = confirmacoes.length || '';
-    $('#stats').innerHTML = [[pessoas, 'pessoas confirmadas'], [vao.length, 'respostas “vou”'], [nao.length, 'não poderão ir'], [confirmacoes.length, 'respostas no total']]
+    $('#stats').innerHTML = [[vao.length, pl(vao.length, 'pessoa confirmada', 'pessoas confirmadas')], [nao.length, pl(nao.length, 'não poderá ir', 'não poderão ir')],
+      [confirmacoes.length, pl(confirmacoes.length, 'resposta no total', 'respostas no total')]]
       .map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
     const busca = K.slugDe($('#busca').value), filtro = $('#filtro').value;
     const linhas = confirmacoes.filter((c) => (!filtro || (filtro === 'sim') === c.vai) && (!busca || K.slugDe(c.nome).includes(busca)));
-    $('#tabelaConv').innerHTML = `<thead><tr><th>Nome</th><th>Resposta</th><th>Acomp.</th><th>Acompanhantes</th><th>Telefone</th><th>Mensagem</th><th>Data</th><th></th></tr></thead><tbody>
+    $('#tabelaConv').innerHTML = `<thead><tr><th>Nome</th><th>Resposta</th><th>Telefone</th><th>Mensagem</th><th>Data</th><th></th></tr></thead><tbody>
       ${linhas.map((c) => `<tr><td><b>${esc(c.nome)}</b></td><td><span class="pill ${c.vai ? 'sim' : 'nao'}">${c.vai ? 'Vai' : 'Não vai'}</span></td>
-        <td>${c.vai ? c.acompanhantes : '–'}</td><td>${esc(c.nomes_acompanhantes || '')}</td><td>${esc(c.telefone || '')}</td>
+        <td>${esc(c.telefone || '')}</td>
         <td class="msg">${esc(c.mensagem || '')}</td><td>${new Date(c.criado_em).toLocaleDateString('pt-BR')}</td>
         <td><button class="icone" data-apagar-conv="${c.id}" title="Apagar">✕</button></td></tr>`).join('')
-      || `<tr><td colspan="8" class="muted" style="text-align:center;padding:28px">${confirmacoes.length ? 'Ninguém encontrado com esse filtro.' : 'Nenhuma confirmação ainda. Quando os convidados responderem, eles aparecem aqui.'}</td></tr>`}</tbody>`;
+      || `<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">${confirmacoes.length ? 'Ninguém encontrado com esse filtro.' : 'Nenhuma confirmação ainda. Quando os convidados responderem, eles aparecem aqui.'}</td></tr>`}</tbody>`;
   }
   $('#busca').oninput = desenharConvidados;
   $('#filtro').onchange = desenharConvidados;
@@ -499,8 +499,8 @@
   };
   $('#exportar').onclick = () => {
     const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-    const linhas = [['Nome', 'Resposta', 'Acompanhantes', 'Nomes dos acompanhantes', 'Telefone', 'Mensagem', 'Data']]
-      .concat(confirmacoes.map((c) => [c.nome, c.vai ? 'Vai' : 'Não vai', c.vai ? c.acompanhantes : 0, c.nomes_acompanhantes, c.telefone, c.mensagem, new Date(c.criado_em).toLocaleString('pt-BR')]));
+    const linhas = [['Nome', 'Resposta', 'Telefone', 'Mensagem', 'Data']]
+      .concat(confirmacoes.map((c) => [c.nome, c.vai ? 'Vai' : 'Não vai', c.telefone, c.mensagem, new Date(c.criado_em).toLocaleString('pt-BR')]));
     const csv = '﻿' + linhas.map((l) => l.map(q).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `convidados-${slugSalvo}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

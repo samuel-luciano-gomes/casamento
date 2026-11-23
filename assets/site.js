@@ -117,7 +117,6 @@
       <div class="padrinho">${url(p.foto) ? `<img src="${esc(url(p.foto))}" alt="" loading="lazy">` : `<div class="avatar">${esc((p.nome || '?')[0])}</div>`}
         <h3>${esc(p.nome)}</h3><p>${esc(p.papel)}</p></div>`).join('')}</div>`,
     rsvp: (s) => {
-      const max = Math.max(0, Math.min(20, +s.maxAcomp || 0));
       const t = s.texto || (s.prazo ? `Pedimos que confirme até ${s.prazo}.` : '');
       return titulo(s, sub(t)) + `
       <form class="form" id="rsvpForm">
@@ -125,8 +124,6 @@
         <fieldset class="radio-group"><legend>Você vai?</legend>
           <label><input type="radio" name="vai" value="sim" checked> Sim, estarei lá!</label>
           <label><input type="radio" name="vai" value="nao"> Infelizmente não poderei ir</label></fieldset>
-        ${max ? `<label data-se-vai>Quantos acompanhantes? (até ${max})<input type="number" name="acomp" min="0" max="${max}" value="0"></label>
-        <label data-acomp hidden>Nome dos acompanhantes<input name="nomesAcomp" maxlength="500" placeholder="Separe por vírgula"></label>` : ''}
         ${s.pedirTelefone ? '<label>Telefone / WhatsApp<input name="telefone" type="tel" maxlength="30"></label>' : ''}
         <label>Recado para os noivos (opcional)<textarea name="mensagem" rows="3" maxlength="1000"></textarea></label>
         <p class="form-erro" hidden></p>
@@ -301,26 +298,18 @@
   function rsvp(d) {
     const f = $('#rsvpForm'); if (!f) return;
     const s = d.secoes.rsvp;
-    const atualizar = () => {
-      const vai = f.vai.value === 'sim';
-      $$('[data-se-vai]', f).forEach((el) => (el.hidden = !vai));
-      const a = $('[data-acomp]', f); if (a) a.hidden = !vai || !(+f.acomp.value > 0);
-    };
-    f.oninput = atualizar; atualizar();
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const vai = f.vai.value === 'sim';
       const reg = {
         site_id: site.id, nome: f.nome.value.trim(), vai,
-        acompanhantes: vai && f.acomp ? Math.max(0, Math.min(+s.maxAcomp || 0, +f.acomp.value || 0)) : 0,
-        nomes_acompanhantes: vai && f.nomesAcomp ? f.nomesAcomp.value.trim() || null : null,
         telefone: f.telefone ? f.telefone.value.trim() || null : null,
         mensagem: f.mensagem.value.trim() || null,
       };
       if (!(await enviar(f, 'confirmacoes', reg))) return;
       const zap = (s.whatsapp || '').replace(/\D/g, '');
       const msg = `Olá, ${d.noiva} e ${d.noivo}! Sou ${reg.nome} e ` + (vai
-        ? `confirmo minha presença no casamento${reg.acompanhantes ? ` com ${reg.acompanhantes} acompanhante(s)` : ''}. 🎉`
+        ? 'confirmo minha presença no casamento. 🎉'
         : 'infelizmente não poderei comparecer ao casamento. 😢');
       f.outerHTML = `<div class="form-ok"><h3>${vai ? 'Presença confirmada!' : 'Obrigado por avisar'}</h3>
         <p>${vai ? 'Mal podemos esperar para celebrar com você.' : 'Sentiremos sua falta!'}</p>

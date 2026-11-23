@@ -64,8 +64,6 @@ create table public.confirmacoes (
   site_id       uuid not null references public.sites (id) on delete cascade,
   nome          text not null check (char_length(btrim(nome)) between 2 and 120),
   vai           boolean not null,
-  acompanhantes smallint not null default 0 check (acompanhantes between 0 and 20),
-  nomes_acompanhantes text check (char_length(nomes_acompanhantes) <= 500),
   telefone      text check (char_length(telefone) <= 30),
   mensagem      text check (char_length(mensagem) <= 1000),
   criado_em     timestamptz not null default now()

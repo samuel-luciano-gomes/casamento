@@ -48,7 +48,7 @@
           { tipo: 'Recepção', horario: '', local: '', endereco: '', mapa: '' },
         ] },
         padrinhos: { ativo: false, titulo: 'Padrinhos', texto: '', itens: [] },
-        rsvp: { ativo: true, titulo: 'Confirme sua presença', texto: '', prazo: '', maxAcomp: 2, pedirTelefone: false, whatsapp: '' },
+        rsvp: { ativo: true, titulo: 'Confirme sua presença', texto: '', prazo: '', pedirTelefone: false, whatsapp: '' },
         presentes: { ativo: true, titulo: 'Lista de presentes',
           texto: 'Sua presença é o nosso maior presente. Se quiser nos presentear, escolha um item: dá para comprar o presente na loja ou contribuir por PIX.',
           pix: { chave: '', titular: '', cidade: '', banco: '' }, mostrarQr: true, entrega: '',
