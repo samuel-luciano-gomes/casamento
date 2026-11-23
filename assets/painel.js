@@ -205,7 +205,7 @@
     $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
     $('#publicado').checked = site.publicado;
     $('#publicadoTxt').textContent = site.publicado ? 'Publicado' : 'Rascunho';
-    $('#verSite').href = 'index.html?' + slugSalvo;
+    $('#verSite').href = 'site.html?' + slugSalvo;
   }
   function marcar() {
     sujo = true; const b = $('#salvar'); b.disabled = false; b.textContent = 'Salvar';
@@ -347,6 +347,18 @@
       novo: { tipo: '', horario: '', local: '', endereco: '', mapa: '' }, rotulo: (x) => [x.tipo, x.local].filter(Boolean).join(' · '),
       campos: [{ k: 'tipo', l: 'Tipo', ph: 'Cerimônia, Recepção…' }, { k: 'horario', l: 'Horário', ph: '16h00' }, { k: 'local', l: 'Nome do local' },
         { k: 'endereco', l: 'Endereço' }, { k: 'mapa', l: 'Link do mapa (opcional)', ph: 'https://maps.app.goo.gl/…', dica: 'Se ficar vazio, o botão “Ver no mapa” busca pelo endereço.' }] }] },
+    hospedagem: { desc: 'Hotéis, pousadas e casas perto da festa, para quem vem de fora. Dá para destacar cupom de desconto.', campos: [T, { k: 'texto', l: 'Texto (opcional)', t: 'textarea' },
+      { k: 'itens', t: 'lista', l: 'Opções de hospedagem', item: 'Hospedagem',
+        novo: { nome: '', tipo: 'Hotel', foto: '', endereco: '', distancia: '', preco: '', cupom: '', link: '', telefone: '', obs: '' },
+        rotulo: (x) => [x.nome || 'Hospedagem', x.tipo, x.distancia].filter(Boolean).join(' · '),
+        campos: [{ k: 'nome', l: 'Nome', ph: 'Hotel Bela Vista' }, { k: 'tipo', l: 'Tipo', ph: 'Hotel, Pousada, Airbnb…' },
+          { k: 'foto', l: 'Foto (opcional)', t: 'imagem', max: 1200 },
+          { k: 'distancia', l: 'Distância', ph: '5 min da recepção' }, { k: 'endereco', l: 'Endereço', dica: 'Usado no botão “Mapa”.' },
+          { k: 'preco', l: 'Preço', ph: 'A partir de R$ 280/noite' },
+          { k: 'cupom', l: 'Desconto ou cupom (opcional)', ph: 'Informe “Casamento Ana e Pedro” e ganhe 10%' },
+          { k: 'link', l: 'Link para reservar (opcional)', ph: 'https://…', dica: 'Site do hotel, Booking, Airbnb…' },
+          { k: 'telefone', l: 'Telefone ou WhatsApp (opcional)', ph: '5531999999999', dica: 'Com DDI (55) e DDD vira botão de WhatsApp; só DDD + número vira “Ligar”.' },
+          { k: 'obs', l: 'Observação (opcional)', t: 'textarea', ph: 'Café da manhã incluso, aceita pets…' }] }] },
     padrinhos: { desc: 'Padrinhos, madrinhas, daminhas e pajens.', campos: [T, { k: 'texto', l: 'Texto (opcional)', t: 'textarea' }, { k: 'itens', t: 'lista', l: 'Pessoas', item: 'Pessoa',
       novo: { nome: '', papel: 'Padrinho', foto: '' }, rotulo: (x) => [x.nome, x.papel].filter(Boolean).join(' · '),
       campos: [{ k: 'nome', l: 'Nome' }, { k: 'papel', l: 'Papel', ph: 'Madrinha, Padrinho, Daminha…' }, { k: 'foto', l: 'Foto (opcional)', t: 'imagem', max: 600 }] }] },

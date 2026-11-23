@@ -91,6 +91,18 @@ img { max-width: 100%; display: block; }
 .padrinhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 28px; text-align: center; }
 .padrinho img, .padrinho .avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin: 0 auto 12px; }
 .padrinho .avatar { display: grid; place-items: center; background: var(--bg-alt); color: var(--accent-dark); font-family: var(--serif); font-size: 40px; }
+/* HOSPEDAGEM */
+.hoteis { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.hotel { background: var(--white); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.hotel img, .hotel-sem-foto { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+.hotel .hotel-sem-foto { display: grid; place-items: center; font-size: 40px; background: var(--bg); aspect-ratio: 16/6; border-bottom: 1px solid var(--line); }
+.hotel-corpo { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.hotel-tipo { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.hotel h3 { font-family: var(--serif); font-weight: 600; font-size: 24px; margin: 0; }
+.hotel p { margin: 0; font-size: 14px; color: var(--muted); }
+.hotel .hotel-preco { color: var(--accent-dark); font-size: 16px; font-weight: 400; }
+.hotel .hotel-cupom { background: var(--bg-alt); color: var(--ink); border: 1px dashed var(--accent); padding: 8px 10px; margin-top: 4px; }
+.hotel-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; }
 .padrinho h3 { font-family: var(--serif); font-weight: 600; font-size: 20px; margin: 0; }
 .padrinho p { margin: 0; color: var(--muted); font-size: 14px; }
 

@@ -3,19 +3,209 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nosso Casamento</title>
+  <script>
+    // Endereço curto do casal (…/?ana-e-pedro) abre o site deles.
+    if (location.search.length > 1) location.replace('site.html' + location.search + location.hash);
+  </script>
+  <title>Nosso Sim · Site de casamento com PIX sem taxa e presentes de verdade</title>
+  <meta name="description" content="Crie o site do seu casamento: confirmação de presença, lista com presentes de qualquer loja e PIX direto na conta dos noivos, sem taxa e sem saque.">
+  <meta property="og:title" content="Nosso Sim · O site do casamento de vocês">
+  <meta property="og:description" content="PIX direto na conta dos noivos, sem taxa. Lista com presentes de verdade, de qualquer loja.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
-  <div id="app"><div class="estado"><p>Carregando…</p></div></div>
-  <div class="toast" id="toast"></div>
+  <header class="topo" id="topo">
+    <a class="logo" href="./"><span>&amp;</span> Nosso Sim</a>
+    <nav class="menu" id="menu">
+      <a href="#vantagens">Vantagens</a>
+      <a href="#economia">Quanto economiza</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#comparativo">Comparativo</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <div class="topo-acoes">
+      <a class="link-entrar" href="painel.html">Entrar</a>
+      <a class="btn btn-sm" href="painel.html">Criar nosso site</a>
+    </div>
+  </header>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="assets/config.js"></script>
-  <script src="assets/padrao.js"></script>
-  <script src="assets/site.js"></script>
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-texto">
+        <p class="selo">Sem taxa sobre os presentes</p>
+        <h1>O site do casamento de vocês, com <em>presentes de verdade</em> e <em>PIX sem desconto</em>.</h1>
+        <p class="hero-sub">Os convidados escolhem presentes de qualquer loja ou mandam um PIX que cai <b>direto na conta de vocês</b>: nada de taxa por presente, nada de pedido de saque, nada de dinheiro parado na plataforma.</p>
+        <div class="hero-cta">
+          <a class="btn" href="painel.html">Criar nosso site</a>
+          <a class="btn btn-line" href="./?ana-e-pedro">Ver um site de exemplo</a>
+        </div>
+        <ul class="hero-checks">
+          <li>Pronto em minutos, sem saber programar</li>
+          <li>Vocês escolhem o que aparece e o que fica escondido</li>
+          <li>Publica só quando estiver do jeito de vocês</li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="celular">
+          <div class="cel-capa">
+            <small>Vamos nos casar</small>
+            <strong>Ana &amp; Pedro</strong>
+            <span>15 de maio de 2027</span>
+            <div class="cel-contagem"><b>173</b><b>16</b><b>40</b></div>
+          </div>
+          <div class="cel-lista">
+            <p class="cel-titulo">Lista de presentes</p>
+            <div class="cel-item"><i>🍳</i><div><b>Jogo de panelas</b><small>Presente · aprox. R$ 600</small></div><em>Quero dar</em></div>
+            <div class="cel-item feito"><i>🍷</i><div><b>Taças de vinho</b><small>✓ Já presenteado</small></div></div>
+            <div class="cel-item"><i>⛵</i><div><b>Passeio na lua de mel</b><small>PIX · R$ 400</small></div><em>PIX</em></div>
+          </div>
+        </div>
+        <div class="balao balao-pix">💸 PIX recebido: <b>R$ 400,00</b><small>direto na conta, sem desconto</small></div>
+        <div class="balao balao-res">🎁 Carla reservou<br><b>Taças de vinho</b></div>
+      </div>
+    </section>
+
+    <!-- VANTAGENS -->
+    <section class="secao" id="vantagens">
+      <h2>Por que o Nosso Sim é diferente</h2>
+      <p class="sub">Feito para os presentes chegarem inteiros aos noivos.</p>
+      <div class="vantagens">
+        <article class="vantagem destaque">
+          <div class="v-icone">💸</div>
+          <h3>PIX com 0% de taxa</h3>
+          <p>O PIX vai para a chave de vocês, com QR Code e “copia e cola” já com o valor do presente. A gente não toca no dinheiro: ele não fica guardado no site e não precisa de saque.</p>
+        </article>
+        <article class="vantagem destaque">
+          <div class="v-icone">🎁</div>
+          <h3>Presentes de verdade, de qualquer loja</h3>
+          <p>Viu algo que querem ganhar? Um clique no botão “Adicionar à lista” traz foto, nome e preço da loja. O convidado compra onde quiser e reserva o item no site, para ninguém dar repetido.</p>
+        </article>
+        <article class="vantagem">
+          <div class="v-icone">🏨</div>
+          <h3>Hospedagem para quem vem de fora</h3>
+          <p>Mostrem hotéis e pousadas perto da festa, com distância, preço, cupom de desconto e botão para reservar ou chamar no WhatsApp.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SIMULADOR -->
+    <section class="secao economia" id="economia">
+      <div class="eco-caixa">
+        <div class="eco-texto">
+          <h2>Quanto vocês deixam de perder</h2>
+          <p class="sub">Arraste para o valor que esperam receber em presentes em dinheiro.</p>
+          <label class="eco-slider">
+            <span>Total em presentes</span>
+            <output id="ecoTotal">R$ 20.000</output>
+            <input type="range" id="eco" min="2000" max="100000" step="1000" value="20000">
+          </label>
+        </div>
+        <div class="eco-resultado">
+          <div class="eco-linha"><span>Com taxa de 2,99% a 5,99%*</span><b class="perde" id="ecoPerde">R$ 598 a R$ 1.198</b></div>
+          <div class="eco-linha nosso"><span>No Nosso Sim</span><b>R$ 0</b></div>
+          <p class="eco-frase">Esse valor fica com vocês: dá para o jantar da lua de mel <span id="ecoExtra"></span>.</p>
+        </div>
+      </div>
+      <p class="nota">* Faixa de taxas por presente em dinheiro divulgada pelas plataformas de lista de casamento mais conhecidas (novembro de 2026). Confira as condições de cada uma.</p>
+    </section>
+
+    <!-- COMO FUNCIONA -->
+    <section class="secao" id="como">
+      <h2>Como funciona</h2>
+      <ol class="passos">
+        <li><b>Criem a conta</b><span>Nomes, data e o endereço do site, como nossosim/?ana-e-pedro.</span></li>
+        <li><b>Personalizem</b><span>Escolham cores, fotos e as seções. Tudo aparece numa prévia ao vivo enquanto editam.</span></li>
+        <li><b>Montem a lista</b><span>Presentes de qualquer loja com o botão “Adicionar à lista” e cotas em PIX para a lua de mel.</span></li>
+        <li><b>Publiquem e compartilhem</b><span>Mandem o endereço no convite e no WhatsApp. As confirmações chegam no painel.</span></li>
+      </ol>
+    </section>
+
+    <!-- RECURSOS -->
+    <section class="secao alt" id="recursos">
+      <h2>Tudo que o site do casamento precisa</h2>
+      <p class="sub">Liguem só o que fizer sentido para vocês.</p>
+      <div class="recursos">
+        <div><i>💌</i><b>Confirmação de presença</b><span>Lista de quem vai, busca e planilha para o buffet.</span></div>
+        <div><i>🎁</i><b>Lista de presentes</b><span>Produtos reais com reserva e cotas em PIX.</span></div>
+        <div><i>🏨</i><b>Hospedagem</b><span>Hotéis, pousadas, cupons e reservas.</span></div>
+        <div><i>📍</i><b>O grande dia</b><span>Cerimônia e festa com mapa e horário.</span></div>
+        <div><i>📖</i><b>Nossa história</b><span>Linha do tempo com fotos do casal.</span></div>
+        <div><i>📷</i><b>Galeria de fotos</b><span>Ensaio, viagens e pré-wedding.</span></div>
+        <div><i>💬</i><b>Mural de recados</b><span>Mensagens dos convidados, com aprovação.</span></div>
+        <div><i>🤵</i><b>Padrinhos</b><span>Padrinhos, madrinhas, daminhas e pajens.</span></div>
+        <div><i>👗</i><b>Dicas</b><span>Traje, estacionamento, crianças…</span></div>
+        <div><i>🎨</i><b>5 paletas de cores</b><span>Terracota, sálvia, serenity, rosé e preto e dourado.</span></div>
+        <div><i>👀</i><b>Prévia ao vivo</b><span>Vejam no computador e no celular antes de publicar.</span></div>
+        <div><i>🙈</i><b>Mostrar ou ocultar</b><span>Cada seção tem uma chave liga e desliga.</span></div>
+      </div>
+    </section>
+
+    <!-- COMPARATIVO -->
+    <section class="secao" id="comparativo">
+      <h2>Lado a lado</h2>
+      <div class="tabela-wrap">
+        <table class="comparativo">
+          <thead><tr><th>Critério</th><th class="nos"><span class="selo-mini">Nosso Sim</span></th><th>Listas de presentes tradicionais*</th></tr></thead>
+          <tbody>
+            <tr><td><b>Taxa sobre presente em dinheiro</b><small>Quanto sai de cada presente</small></td><td class="nos"><b>0%</b></td><td>2,99% a 5,99%</td></tr>
+            <tr><td><b>Onde fica o dinheiro</b><small>Até chegar na conta dos noivos</small></td><td class="nos">Direto na conta de vocês, na hora</td><td>Na plataforma, até o pedido de saque</td></tr>
+            <tr><td><b>Pedido de saque</b><small>Transferir para a sua conta</small></td><td class="nos">Não existe: o PIX já é de vocês</td><td>Necessário</td></tr>
+            <tr><td><b>Presentes de qualquer loja</b><small>Produto real escolhido pelos noivos</small></td><td class="nos"><span class="sim">✓</span> Com botão “Adicionar à lista”</td><td>Em geral, o convidado paga e os noivos recebem crédito ou dinheiro</td></tr>
+            <tr><td><b>Presente sem repetição</b><small>Convidado reserva o item</small></td><td class="nos"><span class="sim">✓</span></td><td>Depende da plataforma</td></tr>
+            <tr><td><b>Hospedagem para convidados</b><small>Hotéis, cupons e reservas</small></td><td class="nos"><span class="sim">✓</span></td><td>Depende da plataforma</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">* Taxas divulgadas pelas plataformas de lista de casamento mais conhecidas em novembro de 2026. As condições podem mudar; confira em cada uma.</p>
+    </section>
+
+    <!-- DÚVIDAS -->
+    <section class="secao alt" id="duvidas">
+      <h2>Dúvidas frequentes</h2>
+      <div class="faq">
+        <details><summary>Como o PIX pode ser sem taxa?</summary><p>Porque o dinheiro não passa por nós. O site mostra a chave PIX de vocês, com QR Code e o valor do presente já preenchido. O convidado paga pelo app do banco dele e o valor cai na conta de vocês na hora, inteiro.</p></details>
+        <details><summary>Como sabemos quem mandou cada PIX?</summary><p>O nome de quem enviou aparece no extrato do banco de vocês, como em qualquer PIX. O convidado também pode deixar uma mensagem no mural de recados do site.</p></details>
+        <details><summary>E os presentes de verdade, como funcionam?</summary><p>Vocês colocam na lista o produto da loja que quiserem, com foto, preço e link. O convidado compra onde preferir e marca “Vou dar este presente” no site. O item aparece como reservado e ninguém compra repetido. Vocês veem no painel quem escolheu cada um.</p></details>
+        <details><summary>Dá para receber os presentes em casa?</summary><p>Sim. Vocês podem informar um endereço de entrega, que aparece para o convidado logo depois que ele reserva um presente.</p></details>
+        <details><summary>Precisamos entender de tecnologia?</summary><p>Não. Tudo é feito no painel, com formulários simples e uma prévia que mostra o site enquanto vocês editam, no computador ou no celular.</p></details>
+        <details><summary>Podemos esconder partes do site?</summary><p>Sim. Cada seção (história, galeria, padrinhos, hospedagem, presentes, recados…) tem uma chave para mostrar ou ocultar, e dá para mudar a ordem.</p></details>
+        <details><summary>Quem vê o site?</summary><p>Enquanto estiver como rascunho, só vocês. Quando publicarem, quem tiver o endereço do site.</p></details>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="final">
+      <h2>Que os presentes cheguem inteiros a vocês.</h2>
+      <p>Criem o site agora e vejam como fica antes de publicar.</p>
+      <a class="btn btn-claro" href="painel.html">Criar nosso site</a>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <a class="logo" href="./"><span>&amp;</span> Nosso Sim</a>
+    <p>Sites de casamento com PIX direto aos noivos e presentes de verdade.</p>
+    <p class="rodape-links"><a href="painel.html">Entrar no painel</a> · <a href="./?ana-e-pedro">Site de exemplo</a></p>
+  </footer>
+
+  <script>
+    (function () {
+      var brl = function (v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }); };
+      var eco = document.getElementById('eco');
+      function atualizar() {
+        var t = +eco.value, min = Math.round(t * 0.0299), max = Math.round(t * 0.0599);
+        document.getElementById('ecoTotal').textContent = brl(t);
+        document.getElementById('ecoPerde').textContent = brl(min) + ' a ' + brl(max);
+        document.getElementById('ecoExtra').textContent = max >= 3000 ? 'e ainda sobra para o passeio de barco' : max >= 1000 ? 'com vinho incluso' : '';
+        eco.style.setProperty('--p', ((t - eco.min) / (eco.max - eco.min) * 100) + '%');
+      }
+      eco.addEventListener('input', atualizar); atualizar();
+      var topo = document.getElementById('topo');
+      var rolar = function () { topo.classList.toggle('rolou', window.scrollY > 10); };
+      window.addEventListener('scroll', rolar, { passive: true }); rolar();
+    })();
+  </script>
 </body>
 </html>

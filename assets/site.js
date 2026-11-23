@@ -1,5 +1,5 @@
-// Site público do casamento: lê o site pelo endereço (index.html?ana-e-pedro) e monta as seções ligadas.
-// Em index.html?previa o painel envia os dados por postMessage para mostrar as mudanças ao vivo.
+// Site público do casamento (site.html?ana-e-pedro; o endereço curto ?ana-e-pedro redireciona para cá) e monta as seções ligadas.
+// Em site.html?previa o painel envia os dados por postMessage para mostrar as mudanças ao vivo.
 (function () {
   'use strict';
   const K = window.Casamento;
@@ -25,7 +25,7 @@
       parent.postMessage({ tipo: 'previa-pronta' }, location.origin);
       return;
     }
-    if (!slug) return inicio();
+    if (!slug) { location.replace('./'); return; }   // sem endereço de casal: vai para a página inicial
     if (!sb) return estado('Site em configuração', 'O banco de dados ainda não foi ligado.');
     const { data, error } = await sb.from('sites').select('id, slug, publicado, dados').eq('slug', slug).maybeSingle();
     if (error) return estado('Não deu para abrir o site', 'Tente de novo em alguns instantes.');
@@ -36,13 +36,7 @@
     if (!data.publicado) faixa('Rascunho: só você está vendo. Publique no painel para os convidados verem.');
   }
 
-  function inicio() {
-    document.title = 'Site de casamento';
-    app.innerHTML = `<div class="estado"><div><div class="marca">&amp;</div><h1>O site do seu casamento</h1>
-      <p>Conte a história de vocês, receba as confirmações de presença, recados, lista de presentes e PIX, tudo num só lugar.</p>
-      <a class="btn" href="painel.html">Criar o nosso site</a></div></div>`;
-  }
-  function estado(t, p) { app.innerHTML = `<div class="estado"><div><h1>${esc(t)}</h1><p>${esc(p)}</p></div></div>`; }
+  function estado(t, p) { app.innerHTML = `<div class="estado"><div><h1>${esc(t)}</h1><p>${esc(p)}</p><a class="btn btn-sm btn-line" href="./">Ir para a página inicial</a></div></div>`; }
   function faixa(t) { const d = document.createElement('div'); d.className = 'faixa-rascunho'; d.textContent = t; document.body.append(d); }
 
   // ---------- montar ----------
@@ -113,6 +107,31 @@
       <article class="card"><div class="card-tipo">${esc(e.tipo)}</div><h3>${esc(e.local)}</h3>
         ${e.horario ? `<p class="card-hora">${esc(e.horario)}</p>` : ''}<p>${esc(e.endereco)}</p>
         ${mapa(e) ? `<a class="btn btn-sm" href="${esc(mapa(e))}" target="_blank" rel="noopener">Ver no mapa</a>` : ''}</article>`).join('')}</div>`,
+    hospedagem: (s) => {
+      const itens = (s.itens || []).filter((h) => h.nome);
+      if (!itens.length && !PREVIA) return '';
+      return titulo(s, sub(s.texto)) + `<div class="hoteis">${itens.map((h) => {
+        const zap = String(h.telefone || '').replace(/\D/g, '');
+        const fone = zap.length >= 12 ? `https://wa.me/${zap}` : zap.length >= 10 ? `tel:+55${zap}` : '';
+        const mapaH = h.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${h.nome} ${h.endereco}`) : '';
+        return `<article class="hotel">
+          ${url(h.foto) ? `<img src="${esc(url(h.foto))}" alt="" loading="lazy">` : '<div class="hotel-sem-foto">🏨</div>'}
+          <div class="hotel-corpo">
+            ${h.tipo ? `<span class="hotel-tipo">${esc(h.tipo)}</span>` : ''}
+            <h3>${esc(h.nome)}</h3>
+            ${h.distancia ? `<p class="hotel-dist">📍 ${esc(h.distancia)}</p>` : ''}
+            ${h.endereco ? `<p class="hotel-end">${esc(h.endereco)}</p>` : ''}
+            ${h.preco ? `<p class="hotel-preco">${esc(h.preco)}</p>` : ''}
+            ${h.cupom ? `<p class="hotel-cupom">🎟️ ${esc(h.cupom)}</p>` : ''}
+            ${h.obs ? `<p class="hotel-obs">${esc(h.obs)}</p>` : ''}
+            <div class="hotel-acoes">
+              ${url(h.link) ? `<a class="btn btn-sm" href="${esc(url(h.link))}" target="_blank" rel="noopener">Reservar</a>` : ''}
+              ${fone ? `<a class="btn btn-sm btn-line" href="${esc(fone)}" target="_blank" rel="noopener">${zap.length >= 12 ? 'WhatsApp' : 'Ligar'}</a>` : ''}
+              ${mapaH ? `<a class="btn btn-sm btn-line" href="${esc(mapaH)}" target="_blank" rel="noopener">Mapa</a>` : ''}
+            </div>
+          </div></article>`;
+      }).join('') || '<p class="subtitle">Adicione opções de hospedagem no painel.</p>'}</div>`;
+    },
     padrinhos: (s) => titulo(s, sub(s.texto)) + `<div class="padrinhos">${(s.itens || []).map((p) => `
       <div class="padrinho">${url(p.foto) ? `<img src="${esc(url(p.foto))}" alt="" loading="lazy">` : `<div class="avatar">${esc((p.nome || '?')[0])}</div>`}
         <h3>${esc(p.nome)}</h3><p>${esc(p.papel)}</p></div>`).join('')}</div>`,
