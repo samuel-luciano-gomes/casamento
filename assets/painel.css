@@ -126,6 +126,11 @@ small { font-weight: 400; font-size: 12px; }
 
 /* CONVIDADOS / RECADOS */
 #abaConvidados, #abaRecados, #abaPresentes { overflow-y: auto; }
+.caixa-favorito { display: flex; gap: 16px; align-items: center; background: #fbf6f1; border: 1px dashed var(--accent); border-radius: 10px; padding: 14px 16px; }
+.caixa-favorito p { margin: 4px 0; font-size: 14px; color: #5a504a; }
+.btn-favorito { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 20px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; cursor: grab; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.btn-favorito:active { cursor: grabbing; }
+@media (max-width: 760px) { .caixa-favorito { flex-direction: column; align-items: flex-start; } }
 .linkloja { display: flex; gap: 8px; align-items: stretch; }
 .linkloja input { flex: 1; min-width: 0; }
 .lista-add { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

@@ -122,12 +122,84 @@
     };
   }
 
+  // ---------- botão "Adicionar à lista" (favorito do navegador) ----------
+  // Roda na página da loja, no navegador do próprio casal: lê foto, nome e preço da página aberta
+  // e abre o painel com os dados depois do "#" (não passa por servidor nenhum). Sem comentários de linha: vira um link.
+  function coletor(PAINEL) {
+    var d = document, ld = [];
+    var achar = function (o) {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o)) { o.forEach(achar); return; }
+      if (/Product/i.test([].concat(o['@type'] || []).join(' '))) ld.push(o);
+      if (o['@graph']) achar(o['@graph']);
+      if (o.mainEntity) achar(o.mainEntity);
+    };
+    d.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) { try { achar(JSON.parse(s.textContent)); } catch (e) { /* ignora */ } });
+    var p = ld[0] || {};
+    var meta = function (n) { var m = d.querySelector('meta[property="' + n + '"],meta[name="' + n + '"],meta[itemprop="' + n + '"]'); return m ? (m.getAttribute('content') || '') : ''; };
+    var img = p.image; if (Array.isArray(img)) img = img[0]; if (img && typeof img === 'object') img = img.url || img.contentUrl;
+    img = img || meta('og:image') || meta('twitter:image');
+    if (!img) {
+      var maior = null, area = 0;
+      d.querySelectorAll('img').forEach(function (i) { var a = i.naturalWidth * i.naturalHeight, r = i.getBoundingClientRect(); if (a > area && r.top < 1500 && r.width > 120) { area = a; maior = i; } });
+      if (maior) img = maior.currentSrc || maior.src;
+    }
+    try { img = new URL(img, location.href).href; } catch (e) { img = ''; }
+    var preco = '';
+    [].concat(p.offers || []).forEach(function (o) { preco = preco || o.price || o.lowPrice || (o.offers && [].concat(o.offers)[0] && [].concat(o.offers)[0].price) || ''; });
+    preco = preco || meta('product:price:amount') || meta('og:price:amount') || meta('price');
+    if (!preco) { var ep = d.querySelector('[itemprop="price"], #corePrice_feature_div .a-offscreen, .a-price .a-offscreen'); if (ep) preco = ep.getAttribute('content') || ep.textContent || ''; }
+    var dados = { nome: String(p.name || meta('og:title') || d.title || '').trim().slice(0, 300), foto: img, preco: String(preco || ''), link: location.href.split('#')[0] };
+    var w = window.open(PAINEL + '#adicionar=' + encodeURIComponent(JSON.stringify(dados)), 'painel-casamento');
+    if (!w) alert('O navegador bloqueou a janela do painel. Permita pop-ups para este site e clique de novo no botão.');
+  }
+  const codigoFavorito = () => '(' + coletor.toString() + ')(' + JSON.stringify(BASE + 'painel.html') + ');void 0';
+  const linkFavorito = () => 'javascript:' + encodeURIComponent(codigoFavorito());
+
+  function precoDeTexto(v) {
+    let s = String(v || '').replace(/[^\d.,]/g, ''); if (!s) return 0;
+    if (s.includes(',') && (!s.includes('.') || s.lastIndexOf(',') > s.lastIndexOf('.'))) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
+    const n = parseFloat(s); return Number.isFinite(n) && n > 0 && n < 1e7 ? Math.round(n * 100) / 100 : 0;
+  }
+  // Guarda o presente que chegou pelo favorito (se ainda precisar entrar na conta, ele espera na sessão).
+  function capturarPresente() {
+    const m = location.hash.match(/^#adicionar=(.+)$/);
+    if (!m) return;
+    try { sessionStorage.setItem('presente-pendente', decodeURIComponent(m[1])); } catch { /* sem sessionStorage */ }
+    history.replaceState(null, '', location.pathname + location.search);
+    if (dados) receberPresente();
+  }
+  window.addEventListener('hashchange', capturarPresente);   // painel já aberto: o favorito só troca o "#"
+  function receberPresente() {
+    let bruto = null; try { bruto = sessionStorage.getItem('presente-pendente'); sessionStorage.removeItem('presente-pendente'); } catch { /* */ }
+    if (!bruto) return;
+    let p; try { p = JSON.parse(bruto); } catch { return toast('Não deu para ler os dados do presente.', true); }
+    const link = /^https?:\/\//i.test(p.link || '') ? String(p.link).slice(0, 2000) : '';
+    const foto = /^https:\/\//i.test(p.foto || '') ? String(p.foto).slice(0, 2000) : '';
+    const nome = String(p.nome || '').replace(/\s+/g, ' ').replace(/\s*[|\-–—]\s*[^|\-–—]{2,40}$/, '').trim().slice(0, 120);
+    const itens = dados.secoes.presentes.itens;
+    let i = link ? itens.findIndex((x) => x.link && x.link.split('#')[0] === link) : -1;
+    if (i >= 0) toast('Esse presente já estava na lista.');
+    else {
+      itens.push(K.presente({ tipo: 'produto', nome, foto, link, valor: precoDeTexto(p.preco), emoji: '🎁' }));
+      i = itens.length - 1; marcar();
+      toast(foto ? 'Presente adicionado! Confira e clique em Salvar.' : 'Presente adicionado, mas a loja não mostrou a foto: use “Colar link da foto”.', !foto);
+    }
+    $$('#abas button').forEach((x) => x.classList.toggle('ativa', x.dataset.aba === 'site'));
+    ['abaConvidados', 'abaRecados', 'abaPresentes'].forEach((id) => ($('#' + id).hidden = true)); $('#abaSite').hidden = false;
+    lista.aberto = 'itens' + i; formSecao('presentes');
+    const det = $(`details.lista-item[data-i="${i}"]`); if (det) det.scrollIntoView({ block: 'center' });
+    window.focus();
+  }
+  capturarPresente();
+
   // ---------- editor ----------
   function abrirEditor(s) {
     site = s; dados = K.completar(s.dados); slugSalvo = s.slug;
     mostrar('telaEditor');
     atualizarTopo(); listaSecoes(); formSecao('geral');
     carregarConvidados(); carregarRecados(); carregarReservas();
+    receberPresente();
   }
   function atualizarTopo() {
     $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
@@ -284,7 +356,7 @@
       { k: 'pedirTelefone', l: 'Pedir telefone do convidado', t: 'toggle' },
       { k: 'whatsapp', l: 'WhatsApp dos noivos (opcional)', ph: '5531999999999', dica: 'Com DDI e DDD, só números. Depois de confirmar, o convidado pode avisar também pelo WhatsApp.' }] },
     presentes: { desc: 'Presentes de verdade (com link da loja; o convidado reserva para ninguém dar repetido) e cotas em PIX. Quem reservou aparece na aba Presentes.',
-      campos: [T, { k: 'texto', l: 'Texto', t: 'textarea' },
+      campos: [T, { k: 'texto', l: 'Texto', t: 'textarea' }, { t: 'favorito' },
       { k: 'itens', t: 'lista', l: 'Itens da lista', item: 'Item', novo: K.presente, menu: [['produto', '+ Presente'], ['pix', '+ Cota PIX']],
         rotulo: (x) => `${x.emoji || '🎁'} ${x.nome || (x.tipo === 'produto' ? 'Presente' : 'Cota PIX')} · ${x.tipo === 'produto'
           ? `presente${+x.quantidade > 1 ? ` ×${x.quantidade}` : ''}${reservasDe(x.id) ? ` · ${reservasDe(x.id)} reservado${reservasDe(x.id) > 1 ? 's' : ''}` : ''}`
@@ -333,6 +405,11 @@
     switch (c.t) {
       case 'textarea': return `<label>${esc(c.l)}<textarea data-c="${cam}" rows="3"${ph}>${esc(v)}</textarea>${dica}</label>`;
       case 'number': return `<label>${esc(c.l)}<input type="number" data-c="${cam}" data-num value="${esc(v)}" ${c.min != null ? `min="${c.min}"` : ''} ${c.max != null ? `max="${c.max}"` : ''}>${dica}</label>`;
+      case 'favorito': return `<div class="caixa-favorito">
+        <div><b>Botão “Adicionar à lista”</b>
+        <p>No computador, arraste o botão ao lado para a barra de favoritos do navegador. Depois, na página de qualquer produto, em qualquer loja, clique nele: o presente entra aqui com foto, nome, preço e link.</p>
+        <small class="dica">Não vê a barra de favoritos? Aperte Ctrl+Shift+B (no Mac, Cmd+Shift+B).${/^http:\/\/localhost/.test(BASE) ? ' Este botão aponta para o painel de teste (localhost): quando o site for publicado, arraste de novo.' : ''}</small></div>
+        <a class="btn-favorito" href="${esc(linkFavorito())}" data-favorito title="Arraste para a barra de favoritos">🎁 Adicionar à lista</a></div>`;
       case 'linkloja': return `<label>${esc(c.l)}<div class="linkloja"><input type="url" data-c="${cam}" data-linkloja value="${esc(v)}"${ph}>
         <button type="button" class="btn btn-line btn-sm" data-ler="${cam}">Puxar foto e nome</button></div>
         <small class="dica" data-ler-info>Cole o endereço da página do produto: a foto, o nome e o preço são preenchidos sozinhos.</small></label>`;
@@ -406,6 +483,7 @@
       }
     };
     raiz.onclick = (ev) => {
+      if (ev.target.closest('[data-favorito]')) { ev.preventDefault(); toast('Arraste este botão para a barra de favoritos do navegador.'); return; }
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.tema) { dados.tema = b.dataset.tema; marcar(); return redesenhar(); }
       if (b.dataset.ler) { clearTimeout(ligarCampos.tl); return puxarProduto(b.dataset.ler, true); }
