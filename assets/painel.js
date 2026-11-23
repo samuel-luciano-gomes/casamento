@@ -127,7 +127,7 @@
     site = s; dados = K.completar(s.dados); slugSalvo = s.slug;
     mostrar('telaEditor');
     atualizarTopo(); listaSecoes(); formSecao('geral');
-    carregarConvidados(); carregarRecados();
+    carregarConvidados(); carregarRecados(); carregarReservas();
   }
   function atualizarTopo() {
     $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
@@ -172,9 +172,51 @@
     $('#abaSite').hidden = b.dataset.aba !== 'site';
     $('#abaConvidados').hidden = b.dataset.aba !== 'convidados';
     $('#abaRecados').hidden = b.dataset.aba !== 'recados';
+    $('#abaPresentes').hidden = b.dataset.aba !== 'presentes';
     if (b.dataset.aba === 'convidados') carregarConvidados();
     if (b.dataset.aba === 'recados') carregarRecados();
+    if (b.dataset.aba === 'presentes') carregarReservas();
   }));
+
+  // ---------- presentes reservados ----------
+  let reservas = [];
+  const reservasDe = (id) => reservas.filter((r) => r.presente_id === id).length;
+  async function carregarReservas() {
+    const { data, error } = await sb.from('reservas').select('*').eq('site_id', site.id).order('criado_em', { ascending: false });
+    if (error) { toast('Não deu para carregar os presentes reservados.', true); return; }
+    reservas = data || []; desenharReservas();
+  }
+  function desenharReservas() {
+    const itens = dados.secoes.presentes.itens.filter((p) => p.tipo === 'produto');
+    const qtd = (p) => Math.max(1, Math.round(+p.quantidade || 1));
+    const completos = itens.filter((p) => reservasDe(p.id) >= qtd(p)).length;
+    $('#cntPres').textContent = reservas.length || '';
+    const pl = (n, um, varios) => (n === 1 ? um : varios);
+    const disp = itens.length - completos;
+    $('#statsPres').innerHTML = [[reservas.length, pl(reservas.length, 'presente reservado', 'presentes reservados')],
+      [completos, pl(completos, 'item já completo', 'itens já completos')], [disp, pl(disp, 'item ainda disponível', 'itens ainda disponíveis')]]
+      .map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
+    const orfas = reservas.filter((r) => !itens.some((p) => p.id === r.presente_id));
+    const bloco = (titulo, sub, lista) => `<div class="presente-ed"><div class="presente-cab"><b>${titulo}</b><span class="muted">${sub}</span></div>
+      ${lista.length ? `<ul>${lista.map((r) => `<li><div><b>${esc(r.nome)}</b> <span class="muted">· ${new Date(r.criado_em).toLocaleDateString('pt-BR')}</span>
+        ${r.mensagem ? `<div class="msg">${esc(r.mensagem)}</div>` : ''}</div>
+        <button class="btn btn-perigo btn-sm" data-cancelar="${r.id}">Cancelar reserva</button></li>`).join('')}</ul>` : '<p class="muted ninguem">Ninguém reservou ainda.</p>'}</div>`;
+    $('#listaPres').innerHTML = (itens.map((p) => {
+      const n = reservasDe(p.id), q = qtd(p);
+      return bloco(`${esc(p.emoji || '🎁')} ${esc(p.nome || 'Presente')}`,
+        `${n} de ${q} reservado${q > 1 ? 's' : ''}${n >= q ? ' · <span class="pill sim">completo</span>' : ''}`,
+        reservas.filter((r) => r.presente_id === p.id));
+    }).join('') + (orfas.length ? bloco('Itens removidos da lista', 'reservas de presentes que vocês tiraram da lista', orfas) : ''))
+      || '<div class="vazio">Nenhum presente de verdade na lista. Adicione em Site → Lista de presentes → “+ Presente”.</div>';
+  }
+  $('#listaPres').onclick = async (ev) => {
+    const b = ev.target.closest('[data-cancelar]'); if (!b) return;
+    if (!confirm('Cancelar esta reserva? O presente volta a ficar disponível no site.')) return;
+    const { error } = await sb.from('reservas').delete().eq('id', +b.dataset.cancelar);
+    if (error) return toast('Não deu para cancelar.', true);
+    reservas = reservas.filter((r) => r.id !== +b.dataset.cancelar); desenharReservas(); toast('Reserva cancelada');
+  };
+  $('#recarregarPres').onclick = () => carregarReservas().then(() => toast('Lista atualizada'));
 
   // ---------- lista de seções ----------
   function listaSecoes() {
@@ -242,14 +284,25 @@
       { k: 'maxAcomp', l: 'Máximo de acompanhantes por convidado', t: 'number', min: 0, max: 20, dica: 'Use 0 para não perguntar acompanhantes.' },
       { k: 'pedirTelefone', l: 'Pedir telefone do convidado', t: 'toggle' },
       { k: 'whatsapp', l: 'WhatsApp dos noivos (opcional)', ph: '5531999999999', dica: 'Com DDI e DDD, só números. Depois de confirmar, o convidado pode avisar também pelo WhatsApp.' }] },
-    presentes: { desc: 'Presentes pagos por PIX, com QR Code e “copia e cola” já com o valor.', campos: [T, { k: 'texto', l: 'Texto', t: 'textarea' },
+    presentes: { desc: 'Presentes de verdade (com link da loja; o convidado reserva para ninguém dar repetido) e cotas em PIX. Quem reservou aparece na aba Presentes.',
+      campos: [T, { k: 'texto', l: 'Texto', t: 'textarea' },
+      { k: 'itens', t: 'lista', l: 'Itens da lista', item: 'Item', novo: K.presente, menu: [['produto', '+ Presente'], ['pix', '+ Cota PIX']],
+        rotulo: (x) => `${x.emoji || '🎁'} ${x.nome || (x.tipo === 'produto' ? 'Presente' : 'Cota PIX')} · ${x.tipo === 'produto'
+          ? `presente${+x.quantidade > 1 ? ` ×${x.quantidade}` : ''}${reservasDe(x.id) ? ` · ${reservasDe(x.id)} reservado${reservasDe(x.id) > 1 ? 's' : ''}` : ''}`
+          : (+x.valor > 0 ? brl(x.valor) : 'valor livre')}`,
+        campos: [
+          { k: 'tipo', l: 'Tipo', t: 'select', re: true, op: [['produto', 'Presente de verdade (comprado em loja)'], ['pix', 'Cota em dinheiro (PIX)']] },
+          { k: 'nome', l: 'Nome', ph: 'Jogo de panelas, Jantar na lua de mel…' },
+          { k: 'obs', l: 'Detalhes (opcional)', ph: 'Cor, voltagem, modelo…', se: (x) => x.tipo === 'produto' },
+          { k: 'link', l: 'Link da loja (opcional)', ph: 'https://www.loja.com.br/produto', se: (x) => x.tipo === 'produto', dica: 'Copie o endereço da página do produto no site da loja.' },
+          { k: 'quantidade', l: 'Quantidade desejada', t: 'number', min: 1, max: 50, se: (x) => x.tipo === 'produto', dica: 'Quando todos forem reservados, o item aparece como “Já presenteado”.' },
+          { k: 'valor', l: 'Preço aproximado (R$, opcional)', t: 'number', min: 0, se: (x) => x.tipo === 'produto', dica: 'Se tiver chave PIX, o convidado pode escolher dar esse valor por PIX.' },
+          { k: 'valor', l: 'Valor (R$)', t: 'number', min: 0, se: (x) => x.tipo !== 'produto', dica: 'Use 0 para “valor livre”.' },
+          { k: 'emoji', l: 'Emoji', max: 4 }, { k: 'foto', l: 'Foto (opcional, substitui o emoji)', t: 'imagem', max: 900 }] },
+      { k: 'entrega', l: 'Endereço para entrega dos presentes (opcional)', t: 'textarea', dica: 'Aparece para o convidado depois que ele reserva um presente.' },
       { k: 'pix.chave', l: 'Chave PIX', dica: 'E-mail, CPF, chave aleatória ou telefone no formato +5531999999999.' },
       { k: 'pix.titular', l: 'Nome do titular da conta' }, { k: 'pix.cidade', l: 'Cidade do titular' }, { k: 'pix.banco', l: 'Banco (opcional)' },
-      { k: 'mostrarQr', l: 'Mostrar QR Code do PIX', t: 'toggle' },
-      { k: 'itens', t: 'lista', l: 'Presentes', item: 'Presente', novo: { nome: '', valor: 100, emoji: '🎁', foto: '' },
-        rotulo: (x) => `${x.emoji || '🎁'} ${x.nome || 'Presente'} · ${+x.valor > 0 ? brl(x.valor) : 'valor livre'}`,
-        campos: [{ k: 'nome', l: 'Nome do presente' }, { k: 'valor', l: 'Valor (R$)', t: 'number', min: 0, dica: 'Use 0 para “valor livre”.' },
-          { k: 'emoji', l: 'Emoji', max: 4 }, { k: 'foto', l: 'Foto (opcional, substitui o emoji)', t: 'imagem', max: 900 }] }] },
+      { k: 'mostrarQr', l: 'Mostrar QR Code do PIX', t: 'toggle' }] },
     recados: { desc: 'Os convidados deixam mensagens; vocês aprovam na aba Recados antes de aparecerem no site.', campos: [T, { k: 'texto', l: 'Texto', t: 'textarea' }] },
     dicas: { desc: 'Traje, hospedagem, estacionamento, crianças…', campos: [T, { k: 'itens', t: 'lista', l: 'Dicas', item: 'Dica',
       novo: { titulo: '', texto: '' }, rotulo: (x) => x.titulo, campos: [{ k: 'titulo', l: 'Título' }, { k: 'texto', l: 'Texto', t: 'textarea' }] }] },
@@ -274,6 +327,7 @@
   }
 
   function campo(c, base, pref) {
+    if (c.se && !c.se(base)) return '';
     const cam = pref + (c.k || ''), v = c.k ? pegar(base, c.k) : null;
     const dica = c.dica ? `<small class="dica">${esc(c.dica)}</small>` : '';
     const ph = c.ph ? ` placeholder="${esc(c.ph)}"` : '';
@@ -282,7 +336,7 @@
       case 'number': return `<label>${esc(c.l)}<input type="number" data-c="${cam}" data-num value="${esc(v)}" ${c.min != null ? `min="${c.min}"` : ''} ${c.max != null ? `max="${c.max}"` : ''}>${dica}</label>`;
       case 'datetime': return `<label>${esc(c.l)}<input type="datetime-local" data-c="${cam}" value="${esc(v)}">${dica}</label>`;
       case 'toggle': return `<label class="campo-chave">${esc(c.l)}<span class="chave"><input type="checkbox" data-c="${cam}" data-bool ${v ? 'checked' : ''}><span></span></span></label>`;
-      case 'select': return `<label>${esc(c.l)}<select data-c="${cam}">${c.op.map(([val, t]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${dica}</label>`;
+      case 'select': return `<label>${esc(c.l)}<select data-c="${cam}"${c.re ? ' data-re' : ''}>${c.op.map(([val, t]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${dica}</label>`;
       case 'tema': return `<div><label>${esc(c.l)}</label><div class="temas" style="margin-top:6px">${Object.entries(K.TEMAS).map(([id, t]) =>
         `<button type="button" class="tema${v === id ? ' ativo' : ''}" data-tema="${id}"><div class="cores"><i style="background:${t.accent}"></i><i style="background:${t.alt}"></i><i style="background:${t.ink}"></i></div>${esc(t.nome)}</button>`).join('')}</div></div>`;
       case 'slug': {
@@ -303,7 +357,8 @@
       case 'lista': {
         const itens = v || [];
         return `<div class="lista" data-lista="${cam}"><div class="lista-titulo">${esc(c.l)} (${itens.length})
-          <button type="button" class="btn btn-line btn-sm" data-add="${cam}">+ ${esc(c.item)}</button></div>
+          <span class="lista-add">${(c.menu || [[null, '+ ' + c.item]]).map(([tipo, t]) =>
+            `<button type="button" class="btn btn-line btn-sm" data-add="${cam}"${tipo ? ` data-tipo="${tipo}"` : ''}>${esc(t)}</button>`).join('')}</span></div>
           ${itens.length ? itens.map((it, i) => `<details class="lista-item" ${lista.aberto === cam + i ? 'open' : ''} data-i="${i}">
             <summary><span class="rotulo">${esc(c.rotulo(it) || c.item + ' ' + (i + 1))}</span>
               <button type="button" class="icone" data-lmover="${i}" data-dir="-1" title="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
@@ -330,6 +385,7 @@
         if (det && lw) { const dl = defLista(lw.dataset.lista); const it = pegar(base, lw.dataset.lista)[+det.dataset.i]; $('.rotulo', det).textContent = dl.rotulo(it) || dl.item; }
         if (secaoAtual === 'geral' && /^(noiva|noivo)$/.test(el.dataset.c)) $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
         marcar();
+        if (el.dataset.re != null) { if (det && lw) lista.aberto = lw.dataset.lista + det.dataset.i; return redesenhar(); }
       }
       if (el.dataset.slug != null) {
         el.value = K.slugDe(el.value); dados._slug = el.value; marcar();
@@ -346,9 +402,14 @@
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.tema) { dados.tema = b.dataset.tema; marcar(); return redesenhar(); }
       const lw = b.closest('[data-lista]');
-      if (b.dataset.add) { ev.preventDefault(); const arr = pegar(base, b.dataset.add) || []; arr.push(JSON.parse(JSON.stringify(defLista(b.dataset.add).novo))); por(base, b.dataset.add, arr); lista.aberto = b.dataset.add + (arr.length - 1); marcar(); return redesenhar(); }
+      if (b.dataset.add) {
+        ev.preventDefault(); const arr = pegar(base, b.dataset.add) || [], nv = defLista(b.dataset.add).novo;
+        arr.push(typeof nv === 'function' ? nv(b.dataset.tipo ? { tipo: b.dataset.tipo } : {}) : JSON.parse(JSON.stringify(nv))); por(base, b.dataset.add, arr); lista.aberto = b.dataset.add + (arr.length - 1); marcar(); return redesenhar(); }
       if (b.dataset.lmover != null && lw) { ev.preventDefault(); const arr = pegar(base, lw.dataset.lista), i = +b.dataset.lmover, j = i + +b.dataset.dir; [arr[i], arr[j]] = [arr[j], arr[i]]; lista.aberto = null; marcar(); return redesenhar(); }
-      if (b.dataset.ltirar != null && lw) { ev.preventDefault(); if (!confirm('Remover este item?')) return; pegar(base, lw.dataset.lista).splice(+b.dataset.ltirar, 1); lista.aberto = null; marcar(); return redesenhar(); }
+      if (b.dataset.ltirar != null && lw) { ev.preventDefault();
+        const it = pegar(base, lw.dataset.lista)[+b.dataset.ltirar], nr = it && it.id ? reservasDe(it.id) : 0;
+        if (!confirm(nr ? `Este presente já tem ${nr} reserva(s) de convidados. Remover da lista mesmo assim? As reservas continuam na aba Presentes.` : 'Remover este item?')) return;
+        pegar(base, lw.dataset.lista).splice(+b.dataset.ltirar, 1); lista.aberto = null; marcar(); return redesenhar(); }
       const gw = b.closest('[data-galeria]');
       if (gw && b.dataset.gtirar != null) { pegar(base, gw.dataset.galeria).splice(+b.dataset.gtirar, 1); marcar(); return redesenhar(); }
       if (gw && b.dataset.gmover != null) { const arr = pegar(base, gw.dataset.galeria), i = +b.dataset.gmover, j = i + +b.dataset.dir; [arr[i], arr[j]] = [arr[j], arr[i]]; marcar(); return redesenhar(); }

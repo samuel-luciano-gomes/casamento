@@ -63,6 +63,7 @@
       <nav class="abas" id="abas">
         <button data-aba="site" class="ativa">Site</button>
         <button data-aba="convidados">Convidados <span class="contador" id="cntConv"></span></button>
+        <button data-aba="presentes">Presentes <span class="contador" id="cntPres"></span></button>
         <button data-aba="recados">Recados <span class="contador alerta" id="cntRec"></span></button>
       </nav>
       <div class="topo-acoes">
@@ -98,6 +99,15 @@
           <button class="btn btn-line btn-sm" id="recarregarConv">Atualizar</button>
         </div>
         <div class="tabela-wrap"><table class="tabela" id="tabelaConv"></table></div>
+      </div>
+    </section>
+
+    <section class="aba" id="abaPresentes" hidden>
+      <div class="conteudo">
+        <div class="stats" id="statsPres"></div>
+        <div class="filtros"><p class="muted" style="flex:1;margin:0">Quem já escolheu cada presente da lista. Cancelar uma reserva libera o presente de novo no site.</p>
+          <button class="btn btn-line btn-sm" id="recarregarPres">Atualizar</button></div>
+        <div class="presentes-res" id="listaPres"></div>
       </div>
     </section>
 

@@ -11,7 +11,7 @@
   const PREVIA = params.includes('previa');
   const slug = decodeURIComponent((params.find((p) => p !== 'previa') || '').replace(/^s=/, '')).toLowerCase();
   const sb = PREVIA ? null : K.cliente();
-  let site = null, timer = null;
+  let site = null, timer = null, reservadas = {}, filtroPresentes = '';
 
   // ---------- carregar ----------
   async function iniciar() {
@@ -30,14 +30,16 @@
     const { data, error } = await sb.from('sites').select('id, slug, publicado, dados').eq('slug', slug).maybeSingle();
     if (error) return estado('Não deu para abrir o site', 'Tente de novo em alguns instantes.');
     if (!data) return estado('Site não encontrado', 'Confira o endereço que você recebeu dos noivos.');
-    site = data; montar();
+    site = data;
+    await contarReservas();
+    montar();
     if (!data.publicado) faixa('Rascunho: só você está vendo. Publique no painel para os convidados verem.');
   }
 
   function inicio() {
     document.title = 'Site de casamento';
     app.innerHTML = `<div class="estado"><div><div class="marca">&amp;</div><h1>O site do seu casamento</h1>
-      <p>Conte a história de vocês, receba as confirmações de presença, recados e presentes por PIX, tudo num só lugar.</p>
+      <p>Conte a história de vocês, receba as confirmações de presença, recados, lista de presentes e PIX, tudo num só lugar.</p>
       <a class="btn" href="painel.html">Criar o nosso site</a></div></div>`;
   }
   function estado(t, p) { app.innerHTML = `<div class="estado"><div><h1>${esc(t)}</h1><p>${esc(p)}</p></div></div>`; }
@@ -131,10 +133,7 @@
         <button class="btn" type="submit">Enviar confirmação</button>
       </form>`;
     },
-    presentes: (s) => titulo(s, sub(s.texto)) + `<div class="gifts">${(s.itens || []).map((p, i) => `
-      <article class="gift">${url(p.foto) ? `<img src="${esc(url(p.foto))}" alt="" loading="lazy">` : `<div class="gift-emoji">${esc(p.emoji || '🎁')}</div>`}
-        <h3>${esc(p.nome)}</h3><p class="gift-valor">${+p.valor > 0 ? brl(p.valor) : 'Valor livre'}</p>
-        <button class="btn btn-sm" data-gift="${i}">Presentear</button></article>`).join('')}</div>`,
+    presentes: (s) => titulo(s, sub(s.texto)) + `<div id="listaPresentes">${listaPresentes(s)}</div>`,
     recados: (s) => titulo(s, sub(s.texto)) + `
       <form class="form" id="recadoForm">
         <label>Seu nome<input name="nome" required minlength="2" maxlength="120"></label>
@@ -144,6 +143,44 @@
       </form><div class="mural" id="mural"></div>`,
     dicas: (s) => titulo(s) + `<div class="tips">${(s.itens || []).map((t) => `<div class="tip"><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p></div>`).join('')}</div>`,
   };
+  // ---------- lista de presentes ----------
+  const qtdDe = (p) => Math.max(1, Math.round(+p.quantidade || 1));
+  const faltam = (p) => Math.max(0, qtdDe(p) - (reservadas[p.id] || 0));
+  async function contarReservas() {
+    if (!sb || !site) return;
+    const { data } = await sb.rpc('reservas_contagem', { p_site: site.id });
+    reservadas = {}; (data || []).forEach((r) => (reservadas[r.presente_id] = r.qtd));
+  }
+  function listaPresentes(s) {
+    const itens = (s.itens || []).map((p, i) => ({ p, i, real: p.tipo === 'produto' }));
+    const temReal = itens.some((x) => x.real), temPix = itens.some((x) => !x.real);
+    const filtro = temReal && temPix ? filtroPresentes : '';
+    const visiveis = itens.filter((x) => !filtro || (filtro === 'produto') === x.real)
+      .sort((a, b) => (a.real && !faltam(a.p)) - (b.real && !faltam(b.p)));   // já presenteados vão para o fim
+    const abas = temReal && temPix ? `<div class="gift-filtros">${[['', 'Todos'], ['produto', 'Presentes'], ['pix', 'Cotas em PIX']]
+      .map(([v, t]) => `<button class="${filtro === v ? 'ativo' : ''}" data-filtro-presente="${v}">${t}</button>`).join('')}</div>` : '';
+    return abas + `<div class="gifts">${visiveis.map(({ p, i, real }) => {
+      const resta = real ? faltam(p) : null, qtd = qtdDe(p), esgotado = real && !resta;
+      return `<article class="gift${esgotado ? ' esgotado' : ''}">
+        ${url(p.foto) ? `<img src="${esc(url(p.foto))}" alt="" loading="lazy">` : `<div class="gift-emoji">${esc(p.emoji || '🎁')}</div>`}
+        <span class="gift-tipo">${real ? 'Presente' : 'Cota PIX'}</span>
+        <h3>${esc(p.nome)}</h3>${p.obs ? `<p class="gift-obs">${esc(p.obs)}</p>` : ''}
+        <p class="gift-valor">${real ? (+p.valor > 0 ? `<small>aprox.</small> ${brl(p.valor)}` : '') : (+p.valor > 0 ? brl(p.valor) : 'Valor livre')}</p>
+        ${real && qtd > 1 && !esgotado ? `<p class="gift-faltam">Faltam ${resta} de ${qtd}</p>` : ''}
+        ${esgotado ? '<p class="gift-ok">✓ Já presenteado</p>' : `<button class="btn btn-sm" data-gift="${i}">${real ? 'Quero dar este' : 'Presentear'}</button>`}
+      </article>`;
+    }).join('')}</div>`;
+  }
+  function ligarPresentes(d) {
+    const caixa = $('#listaPresentes'); if (!caixa) return;
+    caixa.onclick = (ev) => {
+      const f = ev.target.closest('[data-filtro-presente]');
+      if (f) { filtroPresentes = f.dataset.filtroPresente; caixa.innerHTML = listaPresentes(d.secoes.presentes); return; }
+      const b = ev.target.closest('[data-gift]');
+      if (b) abrirPresente(d, d.secoes.presentes.itens[+b.dataset.gift]);
+    };
+  }
+
   function mapa(e) { return url(e.mapa) || (e.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${e.local || ''} ${e.endereco}`) : ''); }
 
   // ---------- interações ----------
@@ -160,7 +197,7 @@
     $$('[data-foto]').forEach((b) => (b.onclick = () => { $('img', lb).src = b.dataset.foto; lb.showModal(); }));
     lb.onclick = () => lb.close();
 
-    $$('[data-gift]').forEach((b) => (b.onclick = () => abrirPix(d, d.secoes.presentes.itens[+b.dataset.gift])));
+    ligarPresentes(d);
     rsvp(d); recados(d);
   }
 
@@ -173,24 +210,86 @@
     timer = setTimeout(() => tick(data), 1000);
   }
 
-  function abrirPix(d, p) {
-    const P = d.secoes.presentes, m = $('#pixModal');
+  // Bloco do PIX (QR Code, chave e "copia e cola" já com o valor).
+  function blocoPix(P, valor) {
     const chave = (P.pix.chave || '').trim();
-    const codigo = chave ? K.pix({ chave, titular: P.pix.titular, cidade: P.pix.cidade, valor: +p.valor }) : '';
-    m.innerHTML = `<button class="modal-close" aria-label="Fechar">×</button>
-      <div class="modal-emoji">${esc(p.emoji || '🎁')}</div><h3>${esc(p.nome)}</h3>
-      <p class="pix-valor">${+p.valor > 0 ? brl(p.valor) : 'O valor que desejar'}</p>
-      ${!chave ? '<p class="pix-info">Os noivos ainda não cadastraram a chave PIX.</p>' : `
-      ${P.mostrarQr ? '<div class="pix-qr" id="pixQr"></div><p class="pix-info">Aponte a câmera do app do banco para o QR Code.</p>' : ''}
-      <p class="pix-label">Chave PIX</p><div class="pix-key"><code>${esc(chave)}</code></div>
-      <div class="pix-acoes"><button class="btn btn-sm" data-copiar="${esc(chave)}">Copiar chave</button>
-        <button class="btn btn-sm btn-line" data-copiar="${esc(codigo)}">PIX copia e cola</button></div>
-      ${P.pix.titular || P.pix.banco ? `<p class="pix-info">${esc([P.pix.titular, P.pix.banco].filter(Boolean).join(' · '))}</p>` : ''}`}
-      <p class="pix-thanks">Obrigado pelo carinho! 💛</p>`;
-    if (chave && P.mostrarQr && window.QRCode) new window.QRCode($('#pixQr', m), { text: codigo, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M });
-    $('.modal-close', m).onclick = () => m.close();
-    m.onclick = (ev) => { if (ev.target === m) m.close(); };
-    $$('[data-copiar]', m).forEach((b) => (b.onclick = () => copiar(b.dataset.copiar)));
+    if (!chave) return { html: '<p class="pix-info">Os noivos ainda não cadastraram a chave PIX.</p>' };
+    const codigo = K.pix({ chave, titular: P.pix.titular, cidade: P.pix.cidade, valor: +valor });
+    return {
+      codigo, qr: P.mostrarQr,
+      html: `${P.mostrarQr ? '<div class="pix-qr" data-qr></div><p class="pix-info">Aponte a câmera do app do banco para o QR Code.</p>' : ''}
+        <p class="pix-label">Chave PIX</p><div class="pix-key"><code>${esc(chave)}</code></div>
+        <div class="pix-acoes"><button class="btn btn-sm" data-copiar="${esc(chave)}">Copiar chave</button>
+          <button class="btn btn-sm btn-line" data-copiar="${esc(codigo)}">PIX copia e cola</button></div>
+        ${P.pix.titular || P.pix.banco ? `<p class="pix-info">${esc([P.pix.titular, P.pix.banco].filter(Boolean).join(' · '))}</p>` : ''}`,
+    };
+  }
+  function ativarPix(el, bloco) {
+    const alvo = $('[data-qr]', el);
+    if (alvo && bloco.codigo && window.QRCode) new window.QRCode(alvo, { text: bloco.codigo, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M });
+    $$('[data-copiar]', el).forEach((b) => (b.onclick = () => copiar(b.dataset.copiar)));
+  }
+
+  function abrirPresente(d, p) {
+    const P = d.secoes.presentes, m = $('#pixModal'), real = p.tipo === 'produto';
+    const loja = url(p.link);
+    const topo = `<button class="modal-close" aria-label="Fechar">×</button>
+      ${url(p.foto) ? `<img class="modal-foto" src="${esc(url(p.foto))}" alt="">` : `<div class="modal-emoji">${esc(p.emoji || '🎁')}</div>`}
+      <h3>${esc(p.nome)}</h3>${p.obs ? `<p class="pix-info">${esc(p.obs)}</p>` : ''}`;
+    let mudou = false;
+    const fechar = () => { m.close(); };
+    m.onclose = () => { if (mudou) { $('#listaPresentes').innerHTML = listaPresentes(P); } };
+    m.onclick = (ev) => { if (ev.target === m) fechar(); };
+
+    function telaPix(voltar) {
+      const b = blocoPix(P, p.valor);
+      m.innerHTML = topo + `<p class="pix-valor">${+p.valor > 0 ? brl(p.valor) : 'O valor que desejar'}</p>${b.html}
+        ${voltar ? '<button class="link-modal" data-voltar>← Voltar</button>' : ''}<p class="pix-thanks">Obrigado pelo carinho! 💛</p>`;
+      ativarPix(m, b);
+      $('.modal-close', m).onclick = fechar;
+      const v = $('[data-voltar]', m); if (v) v.onclick = telaReserva;
+    }
+
+    function telaReserva() {
+      const podePix = (P.pix.chave || '').trim() && +p.valor > 0;
+      m.innerHTML = topo + `
+        ${+p.valor > 0 ? `<p class="pix-valor"><small>aprox.</small> ${brl(p.valor)}</p>` : ''}
+        ${loja ? `<a class="btn btn-sm btn-line" href="${esc(loja)}" target="_blank" rel="noopener">Ver na loja ↗</a>` : ''}
+        <p class="pix-info">Compre ${loja ? 'nesta ou em outra loja' : 'na loja de sua preferência'} e confirme abaixo, assim ninguém dá o mesmo presente.</p>
+        <form class="form form-modal" data-reserva>
+          <label>Seu nome<input name="nome" required minlength="2" maxlength="120"></label>
+          <label>Mensagem para os noivos (opcional)<textarea name="mensagem" rows="2" maxlength="1000"></textarea></label>
+          <p class="form-erro" hidden></p>
+          <button class="btn" type="submit">Vou dar este presente</button>
+        </form>
+        ${podePix ? '<button class="link-modal" data-pix>Prefiro dar o valor por PIX</button>' : ''}`;
+      $('.modal-close', m).onclick = fechar;
+      const bp = $('[data-pix]', m); if (bp) bp.onclick = () => telaPix(true);
+      const f = $('[data-reserva]', m);
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const erro = $('.form-erro', f), btn = $('button[type=submit]', f);
+        erro.hidden = true;
+        if (PREVIA || !sb) { erro.textContent = 'Na prévia do painel a reserva fica desligada.'; erro.hidden = false; return; }
+        btn.disabled = true;
+        const { error } = await sb.rpc('reservar_presente', { p_site: site.id, p_presente: p.id, p_nome: f.nome.value.trim(), p_mensagem: f.mensagem.value.trim() || null });
+        btn.disabled = false;
+        if (error) {
+          if (/esgotado/i.test(error.message)) { await contarReservas(); mudou = true; erro.textContent = 'Poxa, alguém acabou de reservar este presente. Escolha outro?'; }
+          else erro.textContent = 'Não deu para reservar agora. Tente de novo.';
+          erro.hidden = false; return;
+        }
+        reservadas[p.id] = (reservadas[p.id] || 0) + 1; mudou = true;
+        const entrega = (P.entrega || '').trim();
+        m.innerHTML = topo + `<div class="reserva-ok"><p class="pix-thanks">Presente reservado em seu nome! 💛</p>
+          <p class="pix-info">Os noivos vão ficar muito felizes.</p>
+          ${entrega ? `<p class="pix-label">Onde entregar</p><p class="entrega">${esc(entrega)}</p>` : ''}
+          ${loja ? `<a class="btn btn-sm" href="${esc(loja)}" target="_blank" rel="noopener">Ir para a loja ↗</a>` : ''}</div>`;
+        $('.modal-close', m).onclick = fechar;
+      };
+    }
+
+    if (real) telaReserva(); else telaPix(false);
     m.showModal();
   }
 

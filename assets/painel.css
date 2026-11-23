@@ -125,7 +125,15 @@ small { font-weight: 400; font-size: 12px; }
 .botao-previa { display: none; position: fixed; right: 16px; bottom: 16px; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 
 /* CONVIDADOS / RECADOS */
-#abaConvidados, #abaRecados { overflow-y: auto; }
+#abaConvidados, #abaRecados, #abaPresentes { overflow-y: auto; }
+.lista-add { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.presentes-res { display: grid; gap: 10px; }
+.presente-ed { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.presente-cab { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.presente-ed ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.presente-ed li { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding-top: 8px; border-top: 1px solid #f1ece6; }
+.presente-ed .msg { color: var(--muted); font-size: 14px; white-space: pre-line; }
+.presente-ed .ninguem { margin: 6px 0 0; font-size: 14px; }
 .conteudo { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }

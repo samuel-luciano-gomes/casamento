@@ -24,6 +24,13 @@
   };
   const ORDEM = Object.keys(SECOES);
 
+  // Identificador curto e estável de cada presente (as reservas dos convidados apontam para ele).
+  const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  // tipo "produto" = presente de verdade (link da loja, convidado reserva); tipo "pix" = cota em dinheiro.
+  function presente(p = {}) {
+    return Object.assign({ id: rid(), tipo: 'produto', nome: '', valor: 0, emoji: '🎁', foto: '', link: '', quantidade: 1, obs: '' }, p);
+  }
+
   function padrao({ noiva = 'Noiva', noivo = 'Noivo', data = '' } = {}) {
     return {
       noiva, noivo, data, cidade: '', tema: 'terracota', fonteNomes: 'script',
@@ -43,13 +50,13 @@
         padrinhos: { ativo: false, titulo: 'Padrinhos', texto: '', itens: [] },
         rsvp: { ativo: true, titulo: 'Confirme sua presença', texto: '', prazo: '', maxAcomp: 2, pedirTelefone: false, whatsapp: '' },
         presentes: { ativo: true, titulo: 'Lista de presentes',
-          texto: 'Sua presença é o nosso maior presente. Se quiser nos presentear, escolha um item e faça um PIX.',
-          pix: { chave: '', titular: '', cidade: '', banco: '' }, mostrarQr: true,
+          texto: 'Sua presença é o nosso maior presente. Se quiser nos presentear, escolha um item: dá para comprar o presente na loja ou contribuir por PIX.',
+          pix: { chave: '', titular: '', cidade: '', banco: '' }, mostrarQr: true, entrega: '',
           itens: [
-            { nome: 'Jantar na lua de mel', valor: 250, emoji: '🍷', foto: '' },
-            { nome: 'Passeio de barco', valor: 400, emoji: '⛵', foto: '' },
-            { nome: 'Jogo de panelas', valor: 600, emoji: '🍳', foto: '' },
-            { nome: 'Cota livre', valor: 0, emoji: '💝', foto: '' },
+            presente({ tipo: 'produto', nome: 'Jogo de panelas', valor: 600, emoji: '🍳', quantidade: 1, obs: 'Antiaderente, 5 peças' }),
+            presente({ tipo: 'produto', nome: 'Taças de vinho', valor: 120, emoji: '🍷', quantidade: 2, obs: 'Jogo com 6 taças' }),
+            presente({ tipo: 'pix', nome: 'Passeio de barco na lua de mel', valor: 400, emoji: '⛵' }),
+            presente({ tipo: 'pix', nome: 'Cota livre', valor: 0, emoji: '💝' }),
           ] },
         recados: { ativo: true, titulo: 'Mural de recados', texto: 'Deixe uma mensagem para os noivos.' },
         dicas: { ativo: false, titulo: 'Dicas para os convidados', itens: [
@@ -67,6 +74,8 @@
     out.secoes = Object.assign({}, base.secoes);
     for (const k of Object.keys(base.secoes)) out.secoes[k] = Object.assign({}, base.secoes[k], (d && d.secoes && d.secoes[k]) || {});
     out.secoes.presentes.pix = Object.assign({}, base.secoes.presentes.pix, out.secoes.presentes.pix || {});
+    // Itens antigos (só cota PIX, sem id) viram { tipo: 'pix' } com id; o painel grava o id ao salvar.
+    out.secoes.presentes.itens = (out.secoes.presentes.itens || []).map((p) => Object.assign(p, presente(Object.assign({ tipo: 'pix' }, p))));
     const ordem = (out.ordem || []).filter((k) => SECOES[k]);
     ORDEM.forEach((k) => { if (!ordem.includes(k)) ordem.push(k); });
     out.ordem = ordem;
@@ -109,5 +118,5 @@
     return window.supabase.createClient(C.url, C.key);
   }
 
-  window.Casamento = { TEMAS, SECOES, ORDEM, padrao, completar, esc, url, brl, dataDe, slugDe, pix, aplicarTema, cliente };
+  window.Casamento = { TEMAS, SECOES, ORDEM, rid, presente, padrao, completar, esc, url, brl, dataDe, slugDe, pix, aplicarTema, cliente };
 })();

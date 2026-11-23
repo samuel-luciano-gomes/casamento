@@ -107,6 +107,56 @@ grant select on public.sites, public.recados to anon;
 grant insert on public.confirmacoes, public.recados to anon;
 grant select, insert, update, delete on public.sites, public.confirmacoes, public.recados to authenticated;
 
+-- Presentes reais: o convidado reserva um item da lista ("vou dar este") para ninguém comprar repetido.
+-- A reserva só entra pela função reservar_presente, que confere a quantidade pedida pelos noivos.
+create table public.reservas (
+  id          bigint generated always as identity primary key,
+  site_id     uuid not null references public.sites (id) on delete cascade,
+  presente_id text not null check (char_length(presente_id) between 1 and 40),
+  nome        text not null check (char_length(btrim(nome)) between 2 and 120),
+  mensagem    text check (char_length(mensagem) <= 1000),
+  criado_em   timestamptz not null default now()
+);
+create index reservas_site on public.reservas (site_id, presente_id);
+alter table public.reservas enable row level security;
+
+create policy "reservas: noivos leem" on public.reservas
+  for select to authenticated using (public.e_dono(site_id));
+create policy "reservas: noivos cancelam" on public.reservas
+  for delete to authenticated using (public.e_dono(site_id));
+grant select, delete on public.reservas to authenticated;
+
+-- Reserva um presente real; devolve quantos ainda faltam. Recusa se o item não existe, não é produto ou já esgotou.
+create or replace function public.reservar_presente(p_site uuid, p_presente text, p_nome text, p_mensagem text default null)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_qtd integer; v_usadas integer;
+begin
+  perform 1 from public.sites where id = p_site for update;   -- uma reserva por vez neste site
+  select greatest(1, coalesce(nullif(i ->> 'quantidade', '')::numeric::integer, 1)) into v_qtd
+    from public.sites s, jsonb_array_elements(coalesce(s.dados -> 'secoes' -> 'presentes' -> 'itens', '[]'::jsonb)) i
+   where s.id = p_site and s.publicado
+     and coalesce((s.dados -> 'secoes' -> 'presentes' ->> 'ativo')::boolean, false)
+     and i ->> 'id' = p_presente and i ->> 'tipo' = 'produto';
+  if v_qtd is null then raise exception 'presente indisponível'; end if;
+  if char_length(btrim(coalesce(p_nome, ''))) < 2 then raise exception 'informe seu nome'; end if;
+  select count(*) into v_usadas from public.reservas where site_id = p_site and presente_id = p_presente;
+  if v_usadas >= v_qtd then raise exception 'presente esgotado'; end if;
+  insert into public.reservas (site_id, presente_id, nome, mensagem)
+  values (p_site, p_presente, btrim(p_nome), nullif(btrim(coalesce(p_mensagem, '')), ''));
+  return v_qtd - v_usadas - 1;
+end $$;
+grant execute on function public.reservar_presente(uuid, text, text, text) to anon, authenticated;
+
+-- Quantas reservas cada presente já tem (sem revelar quem reservou).
+create or replace function public.reservas_contagem(p_site uuid) returns table (presente_id text, qtd integer)
+language sql stable security definer set search_path = '' as $$
+  select r.presente_id, count(*)::integer
+    from public.reservas r join public.sites s on s.id = r.site_id
+   where r.site_id = p_site and (s.publicado or s.dono = auth.uid())
+   group by r.presente_id;
+$$;
+grant execute on function public.reservas_contagem(uuid) to anon, authenticated;
+
 -- Fotos (capa, galeria, presentes): leitura pública; cada conta só mexe na própria pasta (<uid>/arquivo).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fotos', 'fotos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
