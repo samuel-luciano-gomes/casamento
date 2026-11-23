@@ -7,5 +7,5 @@ window.CASAMENTO_SUPABASE = {
 
 // Atendimento: número do WhatsApp do suporte (DDI + DDD + número, só dígitos). Vazio = esconde o botão.
 window.CASAMENTO_SUPORTE = {
-  whatsapp: ''
+  whatsapp: '5531973109443'
 };
