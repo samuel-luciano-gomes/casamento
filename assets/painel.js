@@ -293,7 +293,7 @@
           { k: 'tipo', l: 'Tipo', t: 'select', re: true, op: [['produto', 'Presente de verdade (comprado em loja)'], ['pix', 'Cota em dinheiro (PIX)']] },
           { k: 'nome', l: 'Nome', ph: 'Jogo de panelas, Jantar na lua de mel…' },
           { k: 'obs', l: 'Detalhes (opcional)', ph: 'Cor, voltagem, modelo…', se: (x) => x.tipo === 'produto' },
-          { k: 'link', l: 'Link da loja (opcional)', ph: 'https://www.loja.com.br/produto', se: (x) => x.tipo === 'produto', dica: 'Copie o endereço da página do produto no site da loja.' },
+          { k: 'link', t: 'linkloja', l: 'Link da loja (opcional)', ph: 'https://www.loja.com.br/produto', se: (x) => x.tipo === 'produto' },
           { k: 'quantidade', l: 'Quantidade desejada', t: 'number', min: 1, max: 50, se: (x) => x.tipo === 'produto', dica: 'Quando todos forem reservados, o item aparece como “Já presenteado”.' },
           { k: 'valor', l: 'Preço aproximado (R$, opcional)', t: 'number', min: 0, se: (x) => x.tipo === 'produto', dica: 'Se tiver chave PIX, o convidado pode escolher dar esse valor por PIX.' },
           { k: 'valor', l: 'Valor (R$)', t: 'number', min: 0, se: (x) => x.tipo !== 'produto', dica: 'Use 0 para “valor livre”.' },
@@ -333,6 +333,9 @@
     switch (c.t) {
       case 'textarea': return `<label>${esc(c.l)}<textarea data-c="${cam}" rows="3"${ph}>${esc(v)}</textarea>${dica}</label>`;
       case 'number': return `<label>${esc(c.l)}<input type="number" data-c="${cam}" data-num value="${esc(v)}" ${c.min != null ? `min="${c.min}"` : ''} ${c.max != null ? `max="${c.max}"` : ''}>${dica}</label>`;
+      case 'linkloja': return `<label>${esc(c.l)}<div class="linkloja"><input type="url" data-c="${cam}" data-linkloja value="${esc(v)}"${ph}>
+        <button type="button" class="btn btn-line btn-sm" data-ler="${cam}">Puxar foto e nome</button></div>
+        <small class="dica" data-ler-info>Cole o endereço da página do produto: a foto, o nome e o preço são preenchidos sozinhos.</small></label>`;
       case 'datetime': return `<label>${esc(c.l)}<input type="datetime-local" data-c="${cam}" value="${esc(v)}">${dica}</label>`;
       case 'toggle': return `<label class="campo-chave">${esc(c.l)}<span class="chave"><input type="checkbox" data-c="${cam}" data-bool ${v ? 'checked' : ''}><span></span></span></label>`;
       case 'select': return `<label>${esc(c.l)}<select data-c="${cam}"${c.re ? ' data-re' : ''}>${c.op.map(([val, t]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${dica}</label>`;
@@ -346,6 +349,7 @@
       case 'imagem': return `<div><label>${esc(c.l)}</label><div class="imagem" style="margin-top:6px" data-img="${cam}" data-max="${c.max || 1600}">
         <div class="miniatura" style="${url(v) ? `background-image:url('${esc(url(v))}')` : ''}">${url(v) ? '' : 'sem foto'}</div>
         <div class="acoes-img"><label class="btn btn-line btn-sm">${url(v) ? 'Trocar' : 'Enviar foto'}<input type="file" accept="image/*" hidden></label>
+        <button type="button" class="btn btn-line btn-sm" data-colar-img title="Na página da loja: botão direito na foto → “Copiar endereço da imagem”">Colar link da foto</button>
         ${url(v) ? '<button type="button" class="btn btn-perigo btn-sm" data-tirar>Remover</button>' : ''}</div></div>${dica}</div>`;
       case 'galeria': return `<div><label>${esc(c.l)} <small class="dica">(${(v || []).length} fotos)</small></label><div class="galeria-ed" style="margin-top:6px" data-galeria="${cam}">
         ${(v || []).map((f, i) => `<div class="foto" style="background-image:url('${esc(url(f))}')"><div class="acoes-foto">
@@ -385,6 +389,10 @@
         if (secaoAtual === 'geral' && /^(noiva|noivo)$/.test(el.dataset.c)) $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
         marcar();
         if (el.dataset.re != null) { if (det && lw) lista.aberto = lw.dataset.lista + det.dataset.i; return redesenhar(); }
+        if (el.dataset.linkloja != null) {      // colou um link: preenche sozinho o que estiver vazio
+          clearTimeout(ligarCampos.tl);
+          if (/^https?:\/\/\S+\.\S+/.test(el.value.trim())) ligarCampos.tl = setTimeout(() => puxarProduto(el.dataset.c, false), 700);
+        }
       }
       if (el.dataset.slug != null) {
         el.value = K.slugDe(el.value); dados._slug = el.value; marcar();
@@ -400,6 +408,7 @@
     raiz.onclick = (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.tema) { dados.tema = b.dataset.tema; marcar(); return redesenhar(); }
+      if (b.dataset.ler) { clearTimeout(ligarCampos.tl); return puxarProduto(b.dataset.ler, true); }
       const lw = b.closest('[data-lista]');
       if (b.dataset.add) {
         ev.preventDefault(); const arr = pegar(base, b.dataset.add) || [], nv = defLista(b.dataset.add).novo;
@@ -414,6 +423,13 @@
       if (gw && b.dataset.gmover != null) { const arr = pegar(base, gw.dataset.galeria), i = +b.dataset.gmover, j = i + +b.dataset.dir; [arr[i], arr[j]] = [arr[j], arr[i]]; marcar(); return redesenhar(); }
       const iw = b.closest('[data-img]');
       if (iw && b.dataset.tirar != null) { por(base, iw.dataset.img, ''); marcar(); return redesenhar(); }
+      if (iw && b.dataset.colarImg != null) {
+        const u = (prompt('Cole o endereço da foto.\n\nNa página do produto, clique com o botão direito na foto e escolha “Copiar endereço da imagem”.') || '').trim();
+        if (!u) return;
+        if (!/^https:\/\/\S+$/i.test(u)) { toast('Esse endereço não parece o de uma imagem (precisa começar com https://).', true); return; }
+        const det = iw.closest('.lista-item'), lw = iw.closest('[data-lista]'); if (det && lw) lista.aberto = lw.dataset.lista + det.dataset.i;
+        por(base, iw.dataset.img, u); marcar(); redesenhar(); toast('Foto adicionada. Lembre de salvar.');
+      }
     };
     raiz.onchange = async (ev) => {
       const el = ev.target; if (el.type !== 'file' || !el.files.length) return;
@@ -429,6 +445,28 @@
       } catch (e) { console.error(e); toast('Não deu para enviar a foto. Use JPG ou PNG de até 5 MB.', true); }
     };
     $$('details.lista-item', raiz).forEach((d) => d.addEventListener('toggle', () => { if (d.open) lista.aberto = d.closest('[data-lista]').dataset.lista + d.dataset.i; }));
+
+    // Lê foto, nome e preço da página da loja. Pelo botão, troca a foto; ao colar, só preenche o que está vazio.
+    async function puxarProduto(cam, forcar) {
+      const camItem = cam.replace(/\.link$/, ''), item = pegar(base, camItem), link = (item.link || '').trim();
+      const campoEl = $(`[data-c="${cam}"]`, raiz), info = campoEl && $('[data-ler-info]', campoEl.closest('label'));
+      const msg = (t, cls) => { if (info) { info.textContent = t; info.className = cls || 'dica'; } };
+      if (!/^https?:\/\//i.test(link)) return msg('Cole primeiro o endereço da página do produto (começa com https://).', 'erro');
+      msg('Lendo a página da loja…');
+      const { data, error } = await sb.functions.invoke('ler-produto', { body: { url: link } });
+      if (pegar(base, camItem) !== item || (item.link || '').trim() !== link) return;   // mudou enquanto lia
+      if (error || !data || data.erro) {
+        return msg(`Esta loja não deixou ler a página${data && data.erro ? ` (${data.erro})` : ''}. Use “Colar link da foto” logo abaixo: na loja, botão direito na foto → “Copiar endereço da imagem”.`, 'erro');
+      }
+      const feito = [];
+      if (data.foto && (forcar || !item.foto)) { item.foto = data.foto; feito.push('foto'); }
+      if (data.titulo && (!item.nome || (forcar && !item.nome.trim()))) { item.nome = data.titulo; feito.push('nome'); }
+      if (data.preco && !(+item.valor > 0)) { item.valor = data.preco; feito.push('preço'); }
+      const det = campoEl && campoEl.closest('.lista-item'); if (det) lista.aberto = camItem.replace(/\.\d+$/, '') + det.dataset.i;
+      marcar(); redesenhar();
+      const novo = $(`[data-c="${cam}"]`, raiz), ninfo = novo && $('[data-ler-info]', novo.closest('label'));
+      if (ninfo) { ninfo.textContent = feito.length ? `✓ Preenchido: ${feito.join(', ')}. Confira e salve.` : 'A página foi lida, mas os campos já estavam preenchidos.'; ninfo.className = 'ok'; }
+    }
   }
 
   // Reduz a foto no navegador antes de enviar (economiza espaço e deixa o site leve).

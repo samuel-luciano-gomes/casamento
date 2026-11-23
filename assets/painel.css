@@ -126,6 +126,8 @@ small { font-weight: 400; font-size: 12px; }
 
 /* CONVIDADOS / RECADOS */
 #abaConvidados, #abaRecados, #abaPresentes { overflow-y: auto; }
+.linkloja { display: flex; gap: 8px; align-items: stretch; }
+.linkloja input { flex: 1; min-width: 0; }
 .lista-add { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .presentes-res { display: grid; gap: 10px; }
 .presente-ed { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
