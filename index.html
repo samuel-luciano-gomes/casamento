@@ -6,104 +6,16 @@
   <title>Nosso Casamento</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-  <header class="nav" id="nav">
-    <a href="#inicio" class="nav-logo" data-iniciais></a>
-    <button class="nav-toggle" aria-label="Abrir menu" id="navToggle">☰</button>
-    <nav class="nav-links" id="navLinks">
-      <a href="#historia">Nossa história</a>
-      <a href="#evento">O grande dia</a>
-      <a href="#rsvp">Confirmar presença</a>
-      <a href="#presentes">Presentes</a>
-      <a href="#dicas">Dicas</a>
-    </nav>
-  </header>
-
-  <section class="hero" id="inicio">
-    <div class="hero-inner">
-      <p class="hero-pre">Vamos nos casar</p>
-      <h1 class="hero-names"><span data-noiva></span> <em>&amp;</em> <span data-noivo></span></h1>
-      <p class="hero-date" data-data-extenso></p>
-      <p class="hero-city" data-cidade></p>
-      <div class="countdown" id="countdown">
-        <div><strong data-cd="d">0</strong><span>dias</span></div>
-        <div><strong data-cd="h">0</strong><span>horas</span></div>
-        <div><strong data-cd="m">0</strong><span>min</span></div>
-        <div><strong data-cd="s">0</strong><span>seg</span></div>
-      </div>
-      <a href="#rsvp" class="btn btn-light">Confirmar presença</a>
-    </div>
-  </section>
-
-  <section class="section quote">
-    <p data-frase></p>
-  </section>
-
-  <section class="section" id="historia">
-    <h2 class="title">Nossa história</h2>
-    <div class="timeline" id="timeline"></div>
-  </section>
-
-  <section class="section alt" id="evento">
-    <h2 class="title">O grande dia</h2>
-    <p class="subtitle" data-data-extenso></p>
-    <div class="cards" id="eventos"></div>
-  </section>
-
-  <section class="section" id="rsvp">
-    <h2 class="title">Confirme sua presença</h2>
-    <p class="subtitle">Pedimos que confirme até <strong data-prazo></strong>.</p>
-    <form class="form" id="rsvpForm">
-      <label>Seu nome completo
-        <input name="nome" required placeholder="Como está no convite">
-      </label>
-      <fieldset class="radio-group">
-        <legend>Você vai?</legend>
-        <label><input type="radio" name="vai" value="sim" checked> Sim, estarei lá!</label>
-        <label><input type="radio" name="vai" value="nao"> Infelizmente não poderei ir</label>
-      </fieldset>
-      <label class="acomp">Quantos acompanhantes?
-        <input type="number" name="acomp" min="0" max="10" value="0">
-      </label>
-      <label>Recado para os noivos (opcional)
-        <textarea name="recado" rows="3" placeholder="Deixe uma mensagem carinhosa"></textarea>
-      </label>
-      <button class="btn" type="submit">Enviar confirmação pelo WhatsApp</button>
-    </form>
-  </section>
-
-  <section class="section alt" id="presentes">
-    <h2 class="title">Lista de presentes</h2>
-    <p class="subtitle">Sua presença é o nosso maior presente. Se quiser nos presentear, escolha um item abaixo e faça um PIX.</p>
-    <div class="gifts" id="gifts"></div>
-  </section>
-
-  <section class="section" id="dicas">
-    <h2 class="title">Dicas para os convidados</h2>
-    <div class="tips" id="tips"></div>
-  </section>
-
-  <footer class="footer">
-    <p class="footer-names"><span data-noiva></span> &amp; <span data-noivo></span></p>
-    <p data-data-curta></p>
-  </footer>
-
-  <dialog class="modal" id="pixModal">
-    <button class="modal-close" id="pixClose" aria-label="Fechar">×</button>
-    <div class="modal-emoji" id="pixEmoji"></div>
-    <h3 id="pixNome"></h3>
-    <p class="pix-valor-fixo" id="pixValor"></p>
-    <p class="pix-label">Chave PIX</p>
-    <div class="pix-key"><code id="pixChave"></code><button class="btn btn-sm" id="pixCopy">Copiar</button></div>
-    <p class="pix-info" id="pixInfo"></p>
-    <p class="pix-thanks">Obrigado pelo carinho! 💛</p>
-  </dialog>
-
+  <div id="app"><div class="estado"><p>Carregando…</p></div></div>
   <div class="toast" id="toast"></div>
 
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/padrao.js"></script>
+  <script src="assets/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel dos noivos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/painel.css">
+</head>
+<body>
+  <!-- ENTRAR / CRIAR CONTA -->
+  <main class="tela-auth" id="telaAuth" hidden>
+    <div class="auth-box">
+      <div class="marca">&amp;</div>
+      <h1>Painel dos noivos</h1>
+      <p class="muted" id="authSub">Entre para editar o site do seu casamento.</p>
+      <div class="abas-auth" id="abasAuth">
+        <button data-modo="entrar" class="ativa">Entrar</button>
+        <button data-modo="criar">Criar conta</button>
+      </div>
+      <form id="formAuth" class="pilha">
+        <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
+        <label data-modo-campo="entrar criar">Senha<input type="password" name="senha" minlength="6" required autocomplete="current-password"></label>
+        <p class="erro" id="authErro" hidden></p>
+        <p class="ok" id="authOk" hidden></p>
+        <button class="btn" type="submit" id="authBtn">Entrar</button>
+        <button class="link" type="button" id="esqueci">Esqueci minha senha</button>
+      </form>
+      <form id="formNovaSenha" class="pilha" hidden>
+        <label>Nova senha<input type="password" name="senha" minlength="6" required autocomplete="new-password"></label>
+        <p class="erro" hidden></p>
+        <button class="btn" type="submit">Salvar nova senha</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- CRIAR O SITE -->
+  <main class="tela-auth" id="telaCriar" hidden>
+    <form class="auth-box pilha" id="formCriar">
+      <div class="marca">&amp;</div>
+      <h1>Vamos criar o seu site</h1>
+      <p class="muted">Você poderá mudar tudo isso depois.</p>
+      <div class="dupla">
+        <label>Nome da noiva<input name="noiva" required maxlength="40"></label>
+        <label>Nome do noivo<input name="noivo" required maxlength="40"></label>
+      </div>
+      <label>Data e hora da cerimônia<input type="datetime-local" name="data"></label>
+      <label>Endereço do site
+        <div class="slug"><span><bdi id="slugPrefixo"></bdi></span><input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]" maxlength="50"></div>
+        <small class="muted" id="slugInfo">Só letras minúsculas, números e hífen.</small>
+      </label>
+      <p class="erro" hidden></p>
+      <button class="btn" type="submit">Criar site</button>
+      <button class="link" type="button" data-sair>Sair</button>
+    </form>
+  </main>
+
+  <!-- EDITOR -->
+  <div class="editor" id="telaEditor" hidden>
+    <header class="topo">
+      <div class="topo-marca"><span class="marca-sm">&amp;</span> <span id="topoNomes"></span></div>
+      <nav class="abas" id="abas">
+        <button data-aba="site" class="ativa">Site</button>
+        <button data-aba="convidados">Convidados <span class="contador" id="cntConv"></span></button>
+        <button data-aba="recados">Recados <span class="contador alerta" id="cntRec"></span></button>
+      </nav>
+      <div class="topo-acoes">
+        <label class="chave" title="Quando ligado, qualquer pessoa com o endereço vê o site">
+          <input type="checkbox" id="publicado"><span></span> <b id="publicadoTxt">Rascunho</b>
+        </label>
+        <a class="btn btn-line btn-sm" id="verSite" target="_blank" rel="noopener">Ver site</a>
+        <button class="btn btn-sm" id="salvar" disabled>Salvo</button>
+        <button class="link" data-sair>Sair</button>
+      </div>
+    </header>
+
+    <section class="aba" id="abaSite">
+      <aside class="secoes" id="listaSecoes"></aside>
+      <div class="form-area"><div id="formSecao"></div></div>
+      <div class="previa" id="previa">
+        <div class="previa-barra">
+          <span>Prévia</span>
+          <div class="previa-tam"><button data-tam="pc" class="ativa" title="Computador">🖥</button><button data-tam="cel" title="Celular">📱</button></div>
+        </div>
+        <div class="previa-moldura" id="previaMoldura"><iframe id="previaFrame" title="Prévia do site" src="index.html?previa"></iframe></div>
+      </div>
+      <button class="btn btn-sm botao-previa" id="botaoPrevia">Ver prévia</button>
+    </section>
+
+    <section class="aba" id="abaConvidados" hidden>
+      <div class="conteudo">
+        <div class="stats" id="stats"></div>
+        <div class="filtros">
+          <input type="search" id="busca" placeholder="Buscar pelo nome">
+          <select id="filtro"><option value="">Todos</option><option value="sim">Vão</option><option value="nao">Não vão</option></select>
+          <button class="btn btn-line btn-sm" id="exportar">Baixar planilha</button>
+          <button class="btn btn-line btn-sm" id="recarregarConv">Atualizar</button>
+        </div>
+        <div class="tabela-wrap"><table class="tabela" id="tabelaConv"></table></div>
+      </div>
+    </section>
+
+    <section class="aba" id="abaRecados" hidden>
+      <div class="conteudo">
+        <p class="muted">Os recados enviados pelos convidados aparecem aqui. Só os aprovados são exibidos no site.</p>
+        <div class="recados" id="listaRecados"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="carregando" id="carregando">Carregando…</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/padrao.js"></script>
+  <script src="assets/painel.js"></script>
+</body>
+</html>
