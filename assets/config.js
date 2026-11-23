@@ -4,3 +4,8 @@ window.CASAMENTO_SUPABASE = {
   url: '',
   key: ''
 };
+
+// Atendimento: número do WhatsApp do suporte (DDI + DDD + número, só dígitos). Vazio = esconde o botão.
+window.CASAMENTO_SUPORTE = {
+  whatsapp: ''
+};

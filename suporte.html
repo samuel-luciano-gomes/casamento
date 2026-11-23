@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Atendimento · Honey List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/painel.css">
+  <style>
+    .atend { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 57px); }
+    .conversas { border-right: 1px solid var(--line); overflow-y: auto; background: #fbfaf8; }
+    .conv { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #f1ece6; padding: 12px 14px; cursor: pointer; font: inherit; }
+    .conv:hover { background: #f4efe9; }
+    .conv.ativa { background: #f3ebe4; }
+    .conv b { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; }
+    .conv span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .thread { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 16px; min-height: 0; }
+    .thread .chat-msgs { max-height: none; }
+    .contatos { padding: 20px 16px; max-width: 900px; margin: 0 auto; display: grid; gap: 10px; }
+    @media (max-width: 760px) { .atend { grid-template-columns: 1fr; height: auto; } .conversas { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } }
+  </style>
+</head>
+<body>
+  <main class="tela-auth" id="telaEntrar" hidden>
+    <form class="auth-box pilha" id="fEntrar">
+      <div class="marca">&amp;</div><h1>Atendimento</h1><p class="muted">Área da equipe da Honey List.</p>
+      <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
+      <label>Senha<input type="password" name="senha" required autocomplete="current-password"></label>
+      <p class="erro" hidden></p><button class="btn" type="submit">Entrar</button>
+    </form>
+  </main>
+  <main class="tela-auth" id="telaSemAcesso" hidden><div class="auth-box"><h1>Sem acesso</h1><p class="muted">Esta conta não faz parte da equipe de atendimento.</p><button class="link" data-sair>Sair</button></div></main>
+
+  <div id="telaAtend" hidden>
+    <header class="topo">
+      <div class="topo-marca"><span class="marca-sm">&amp;</span> Atendimento</div>
+      <nav class="abas"><button data-aba="chats" class="ativa">Conversas <span class="contador alerta" id="cntChats"></span></button><button data-aba="contatos">Contatos da página <span class="contador alerta" id="cntContatos"></span></button></nav>
+      <div class="topo-acoes"><button class="link" data-sair>Sair</button></div>
+    </header>
+    <section class="atend" id="abaChats">
+      <aside class="conversas" id="listaConv"></aside>
+      <div class="thread" id="thread"><div class="vazio">Escolha uma conversa.</div></div>
+    </section>
+    <section id="abaContatos" hidden><div class="contatos" id="listaContatos"></div></section>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/padrao.js"></script>
+  <script src="assets/suporte-admin.js"></script>
+</body>
+</html>

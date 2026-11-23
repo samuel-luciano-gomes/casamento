@@ -9,7 +9,7 @@
   const sb = K.cliente();
   const BASE = location.href.replace(/[^/]*([?#].*)?$/, '');
   let user = null, site = null, dados = null, slugSalvo = '', sujo = false, secaoAtual = 'geral';
-  let confirmacoes = [], recados = [], previaPronta = false, previaTimer = null;
+  let recados = [], previaPronta = false, previaTimer = null;
 
   // ---------- utilidades ----------
   function toast(t, erro) {
@@ -186,7 +186,7 @@
       toast(foto ? 'Presente adicionado! Confira e clique em Salvar.' : 'Presente adicionado, mas a loja não mostrou a foto: use “Colar link da foto”.', !foto);
     }
     $$('#abas button').forEach((x) => x.classList.toggle('ativa', x.dataset.aba === 'site'));
-    ['abaConvidados', 'abaRecados', 'abaPresentes'].forEach((id) => ($('#' + id).hidden = true)); $('#abaSite').hidden = false;
+    $$('#telaEditor > .aba').forEach((s) => (s.hidden = s.id !== 'abaSite'));
     lista.aberto = 'itens' + i; formSecao('presentes');
     const det = $(`details.lista-item[data-i="${i}"]`); if (det) det.scrollIntoView({ block: 'center' });
     window.focus();
@@ -198,9 +198,16 @@
     site = s; dados = K.completar(s.dados); slugSalvo = s.slug;
     mostrar('telaEditor');
     atualizarTopo(); listaSecoes(); formSecao('geral');
-    carregarConvidados(); carregarRecados(); carregarReservas();
+    carregarRecados(); carregarReservas();
     receberPresente();
+    document.dispatchEvent(new CustomEvent('painel:pronto'));   // módulos (convidados, festa, suporte) começam a carregar
   }
+
+  // Contexto compartilhado com os módulos do painel (assets/convidados.js, festa.js, suporte.js).
+  window.Painel = {
+    get sb() { return sb; }, get user() { return user; }, get site() { return site; }, get dados() { return dados; },
+    get slug() { return slugSalvo; }, BASE, toast, esc, traduzErro, abrirAba: (nome) => { const b = $(`#abas button[data-aba="${nome}"]`); if (b) b.click(); },
+  };
   function atualizarTopo() {
     $('#topoNomes').textContent = `${dados.noiva} & ${dados.noivo}`;
     $('#publicado').checked = site.publicado;
@@ -239,15 +246,15 @@
   };
 
   // ---------- abas ----------
+  // Cada aba é uma <section class="aba" id="aba<Nome>">; módulos registram o que fazer ao abrir em window.PainelAbas.
+  window.PainelAbas = window.PainelAbas || {};
   $$('#abas button').forEach((b) => (b.onclick = () => {
+    const nome = b.dataset.aba, id = 'aba' + nome.charAt(0).toUpperCase() + nome.slice(1);
     $$('#abas button').forEach((x) => x.classList.toggle('ativa', x === b));
-    $('#abaSite').hidden = b.dataset.aba !== 'site';
-    $('#abaConvidados').hidden = b.dataset.aba !== 'convidados';
-    $('#abaRecados').hidden = b.dataset.aba !== 'recados';
-    $('#abaPresentes').hidden = b.dataset.aba !== 'presentes';
-    if (b.dataset.aba === 'convidados') carregarConvidados();
-    if (b.dataset.aba === 'recados') carregarRecados();
-    if (b.dataset.aba === 'presentes') carregarReservas();
+    $$('#telaEditor > .aba').forEach((s) => (s.hidden = s.id !== id));
+    if (nome === 'recados') carregarRecados();
+    if (nome === 'presentes') carregarReservas();
+    if (window.PainelAbas[nome]) window.PainelAbas[nome]();
   }));
 
   // ---------- presentes reservados ----------
@@ -362,9 +369,10 @@
     padrinhos: { desc: 'Padrinhos, madrinhas, daminhas e pajens.', campos: [T, { k: 'texto', l: 'Texto (opcional)', t: 'textarea' }, { k: 'itens', t: 'lista', l: 'Pessoas', item: 'Pessoa',
       novo: { nome: '', papel: 'Padrinho', foto: '' }, rotulo: (x) => [x.nome, x.papel].filter(Boolean).join(' · '),
       campos: [{ k: 'nome', l: 'Nome' }, { k: 'papel', l: 'Papel', ph: 'Madrinha, Padrinho, Daminha…' }, { k: 'foto', l: 'Foto (opcional)', t: 'imagem', max: 600 }] }] },
-    rsvp: { desc: 'Cada convidado confirma com o próprio nome. As respostas chegam na aba Convidados.', campos: [T,
+    rsvp: { desc: 'Quem abre o link do convite do grupo (aba Convidados) confirma cada pessoa da família. As respostas chegam na aba Convidados.', campos: [T,
       { k: 'texto', l: 'Texto (opcional)', t: 'textarea', dica: 'Se ficar vazio, mostramos o prazo.' },
       { k: 'prazo', l: 'Confirmar até', ph: '15 de abril de 2027' },
+      { k: 'formAberto', l: 'Aceitar confirmação de quem não tem o link do convite (formulário aberto)', t: 'toggle' },
       { k: 'pedirTelefone', l: 'Pedir telefone do convidado', t: 'toggle' },
       { k: 'whatsapp', l: 'WhatsApp dos noivos (opcional)', ph: '5531999999999', dica: 'Com DDI e DDD, só números. Depois de confirmar, o convidado pode avisar também pelo WhatsApp.' }] },
     presentes: { desc: 'Presentes de verdade (com link da loja; o convidado reserva para ninguém dar repetido) e cotas em PIX. Quem reservou aparece na aba Presentes.',
@@ -591,47 +599,6 @@
     const p = $('#previa'), aberta = p.classList.toggle('aberta');
     $('#botaoPrevia').textContent = aberta ? 'Voltar a editar' : 'Ver prévia';
     if (aberta) previa();
-  };
-
-  // ---------- convidados ----------
-  async function carregarConvidados() {
-    const { data, error } = await sb.from('confirmacoes').select('*').eq('site_id', site.id).order('criado_em', { ascending: false });
-    if (error) { toast('Não deu para carregar as confirmações.', true); return; }
-    confirmacoes = data || []; desenharConvidados();
-  }
-  function desenharConvidados() {
-    const vao = confirmacoes.filter((c) => c.vai), nao = confirmacoes.filter((c) => !c.vai);
-    const pl = (n, um, varios) => (n === 1 ? um : varios);
-    $('#cntConv').textContent = confirmacoes.length || '';
-    $('#stats').innerHTML = [[vao.length, pl(vao.length, 'pessoa confirmada', 'pessoas confirmadas')], [nao.length, pl(nao.length, 'não poderá ir', 'não poderão ir')],
-      [confirmacoes.length, pl(confirmacoes.length, 'resposta no total', 'respostas no total')]]
-      .map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
-    const busca = K.slugDe($('#busca').value), filtro = $('#filtro').value;
-    const linhas = confirmacoes.filter((c) => (!filtro || (filtro === 'sim') === c.vai) && (!busca || K.slugDe(c.nome).includes(busca)));
-    $('#tabelaConv').innerHTML = `<thead><tr><th>Nome</th><th>Resposta</th><th>Telefone</th><th>Mensagem</th><th>Data</th><th></th></tr></thead><tbody>
-      ${linhas.map((c) => `<tr><td><b>${esc(c.nome)}</b></td><td><span class="pill ${c.vai ? 'sim' : 'nao'}">${c.vai ? 'Vai' : 'Não vai'}</span></td>
-        <td>${esc(c.telefone || '')}</td>
-        <td class="msg">${esc(c.mensagem || '')}</td><td>${new Date(c.criado_em).toLocaleDateString('pt-BR')}</td>
-        <td><button class="icone" data-apagar-conv="${c.id}" title="Apagar">✕</button></td></tr>`).join('')
-      || `<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">${confirmacoes.length ? 'Ninguém encontrado com esse filtro.' : 'Nenhuma confirmação ainda. Quando os convidados responderem, eles aparecem aqui.'}</td></tr>`}</tbody>`;
-  }
-  $('#busca').oninput = desenharConvidados;
-  $('#filtro').onchange = desenharConvidados;
-  $('#recarregarConv').onclick = () => carregarConvidados().then(() => toast('Lista atualizada'));
-  $('#tabelaConv').onclick = async (ev) => {
-    const b = ev.target.closest('[data-apagar-conv]'); if (!b) return;
-    if (!confirm('Apagar esta confirmação? Não dá para desfazer.')) return;
-    const { error } = await sb.from('confirmacoes').delete().eq('id', +b.dataset.apagarConv);
-    if (error) return toast('Não deu para apagar.', true);
-    confirmacoes = confirmacoes.filter((c) => c.id !== +b.dataset.apagarConv); desenharConvidados();
-  };
-  $('#exportar').onclick = () => {
-    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-    const linhas = [['Nome', 'Resposta', 'Telefone', 'Mensagem', 'Data']]
-      .concat(confirmacoes.map((c) => [c.nome, c.vai ? 'Vai' : 'Não vai', c.telefone, c.mensagem, new Date(c.criado_em).toLocaleString('pt-BR')]));
-    const csv = '﻿' + linhas.map((l) => l.map(q).join(';')).join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `convidados-${slugSalvo}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
   // ---------- recados ----------

@@ -127,6 +127,36 @@ h1 em, h2 em { font-style: italic; color: var(--accent-dark); }
 .faq details[open] summary::after { content: "–"; }
 .faq p { margin: 0 0 16px; color: #5a504a; }
 
+/* CANSADOS DE… */
+.cansado h2 { font-size: clamp(36px, 5vw, 56px); }
+.dores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 32px; }
+.dores article { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px; }
+.dores span { font-size: 34px; }
+.dores h3 { font-size: 24px; margin: 8px 0 8px; }
+.dores p { margin: 0; color: var(--muted); }
+.resposta { margin-top: 22px; background: linear-gradient(135deg, #fbf0ea, #f6e6db); border: 1px solid var(--accent); border-radius: 22px; padding: clamp(26px, 4vw, 44px); text-align: center; }
+.resposta-selo { display: inline-block; margin: 0 0 12px; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; padding: 5px 14px; border-radius: 20px; letter-spacing: .04em; }
+.resposta h3 { font-size: clamp(26px, 3.4vw, 38px); max-width: 820px; margin: 0 auto; }
+.resposta ul { list-style: none; padding: 0; margin: 22px auto 26px; display: grid; gap: 8px; max-width: 640px; text-align: left; }
+.resposta li { padding-left: 28px; position: relative; color: #4d443e; }
+.resposta li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+.recursos-grupo { font-family: var(--sans); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark); margin: 28px auto 12px; }
+
+/* AJUDA */
+.ajuda-botao { position: fixed; right: 18px; bottom: 18px; z-index: 30; background: var(--ink); color: #fff; border: 0; border-radius: 30px; padding: 12px 18px; font: 700 14px var(--sans); cursor: pointer; box-shadow: 0 8px 22px rgba(47, 41, 37, .25); }
+.ajuda-painel { position: fixed; right: 18px; bottom: 74px; z-index: 30; width: min(340px, calc(100vw - 36px)); background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px 18px; box-shadow: 0 18px 40px rgba(47, 41, 37, .22); }
+.ajuda-cab { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+.ajuda-cab button { background: none; border: 0; font-size: 24px; line-height: 1; cursor: pointer; color: var(--muted); }
+.ajuda-txt { font-size: 14px; color: var(--muted); margin: 6px 0 12px; }
+.ajuda-zap { width: 100%; margin-bottom: 12px; background: #25a244; border-color: #25a244; }
+.ajuda-zap:hover { background: #1d8838; border-color: #1d8838; }
+.ajuda-form { display: grid; gap: 8px; }
+.ajuda-form input, .ajuda-form textarea { font: 400 14px var(--sans); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; width: 100%; resize: vertical; }
+.ajuda-form input:focus, .ajuda-form textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.ajuda-erro { color: var(--perde); font-size: 13px; margin: 0; }
+.ajuda-ok { color: var(--ok); font-weight: 700; margin: 4px 0 0; }
+[hidden] { display: none !important; }
+
 /* FINAL */
 .final { text-align: center; padding: clamp(56px, 8vw, 88px) 16px; background: linear-gradient(135deg, #a8775d, #6e4c3b); color: #fff; }
 .final h2 { font-size: clamp(32px, 4.6vw, 50px); }
@@ -139,7 +169,7 @@ h1 em, h2 em { font-style: italic; color: var(--accent-dark); }
   .menu { display: none; }
   .hero { grid-template-columns: 1fr; }
   .hero-visual { order: -1; }
-  .vantagens, .eco-caixa { grid-template-columns: 1fr; }
+  .vantagens, .eco-caixa, .dores { grid-template-columns: 1fr; }
   .passos { grid-template-columns: repeat(2, 1fr); }
   .recursos { grid-template-columns: repeat(2, 1fr); }
 }

@@ -9,9 +9,10 @@
   const app = $('#app');
   const params = location.search.slice(1).split('&').filter(Boolean);
   const PREVIA = params.includes('previa');
-  const slug = decodeURIComponent((params.find((p) => p !== 'previa') || '').replace(/^s=/, '')).toLowerCase();
+  const slug = decodeURIComponent((params.find((p) => p !== 'previa' && !/^c=/.test(p)) || '').replace(/^s=/, '')).toLowerCase();
+  const token = ((params.find((p) => /^c=/.test(p)) || '').slice(2)).replace(/[^a-z0-9]/gi, '');   // link pessoal do convite do grupo
   const sb = PREVIA ? null : K.cliente();
-  let site = null, timer = null, reservadas = {}, filtroPresentes = '';
+  let site = null, timer = null, reservadas = {}, filtroPresentes = '', convite = null;
 
   // ---------- carregar ----------
   async function iniciar() {
@@ -31,6 +32,10 @@
     if (error) return estado('Não deu para abrir o site', 'Tente de novo em alguns instantes.');
     if (!data) return estado('Site não encontrado', 'Confira o endereço que você recebeu dos noivos.');
     site = data;
+    if (token) {
+      const r = await sb.rpc('ler_convite', { p_token: token });
+      if (r.data && r.data.site_id === site.id) convite = r.data;
+    }
     await contarReservas();
     montar();
     if (!data.publicado) faixa('Rascunho: só você está vendo. Publique no painel para os convidados verem.');
@@ -63,6 +68,7 @@
       </header>
       <section class="hero" id="inicio" ${foto ? `style="background-image: linear-gradient(rgba(30,22,18,.42), rgba(30,22,18,.55)), url('${esc(foto)}')"` : ''}>
         <div class="hero-inner">
+          ${convite ? `<p class="hero-convite">${esc(convite.grupo)}, vocês são nossos convidados!</p>` : ''}
           ${capa.pre ? `<p class="hero-pre">${esc(capa.pre)}</p>` : ''}
           <h1 class="hero-names">${esc(d.noiva)} <em>&amp;</em> ${esc(d.noivo)}</h1>
           ${extenso ? `<p class="hero-date">${esc(extenso)}</p>` : ''}
@@ -137,6 +143,20 @@
         <h3>${esc(p.nome)}</h3><p>${esc(p.papel)}</p></div>`).join('')}</div>`,
     rsvp: (s) => {
       const t = s.texto || (s.prazo ? `Pedimos que confirme até ${s.prazo}.` : '');
+      if (convite) {   // veio pelo link do convite: cada pessoa do grupo confirma separado
+        return titulo(s, sub(t)) + `
+        <form class="form" id="conviteForm">
+          <p class="convite-ola">Olá, <b>${esc(convite.grupo)}</b>! ${convite.respondido ? 'Vocês já responderam; podem mudar se precisar.' : 'Marquem quem vai:'}</p>
+          <div class="convite-pessoas">${convite.pessoas.map((p) => `<div class="convite-pessoa">
+            <span>${esc(p.nome)}${p.crianca ? ' <small>(criança)</small>' : ''}</span>
+            <div class="sim-nao"><label><input type="radio" name="p-${esc(p.id)}" value="sim" ${p.resposta === true ? 'checked' : ''} required> Vai</label>
+              <label><input type="radio" name="p-${esc(p.id)}" value="nao" ${p.resposta === false ? 'checked' : ''}> Não vai</label></div></div>`).join('')}</div>
+          <label>Recado para os noivos (opcional)<textarea name="mensagem" rows="3" maxlength="1000">${esc(convite.mensagem || '')}</textarea></label>
+          <p class="form-erro" hidden></p>
+          <button class="btn" type="submit">${convite.respondido ? 'Atualizar resposta' : 'Enviar confirmação'}</button>
+        </form>`;
+      }
+      if (s.formAberto === false) return titulo(s, sub(t)) + '<div class="form-ok"><p>Para confirmar, use o link que vocês receberam no convite. 💌</p></div>';
       return titulo(s, sub(t)) + `
       <form class="form" id="rsvpForm">
         <label>Seu nome completo<input name="nome" required minlength="2" maxlength="120" placeholder="Como está no convite"></label>
@@ -315,6 +335,26 @@
   }
 
   function rsvp(d) {
+    const fc = $('#conviteForm');
+    if (fc) {
+      fc.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const erro = $('.form-erro', fc), btn = $('button[type=submit]', fc);
+        erro.hidden = true;
+        if (PREVIA || !sb) { erro.textContent = 'Na prévia do painel o envio fica desligado.'; erro.hidden = false; return; }
+        const respostas = convite.pessoas.map((p) => ({ id: p.id, vai: (fc[`p-${p.id}`] || {}).value === 'sim' }));
+        btn.disabled = true;
+        const { error } = await sb.rpc('responder_convite', { p_token: token, p_respostas: respostas, p_mensagem: fc.mensagem.value.trim() || null });
+        btn.disabled = false;
+        if (error) { erro.textContent = 'Não deu para enviar agora. Tente de novo em instantes.'; erro.hidden = false; return; }
+        convite.pessoas.forEach((p, i) => (p.resposta = respostas[i].vai)); convite.respondido = true;
+        const vao = convite.pessoas.filter((p) => p.resposta);
+        fc.outerHTML = `<div class="form-ok"><h3>${vao.length ? 'Presença confirmada! 🎉' : 'Obrigado por avisar'}</h3>
+          <p>${vao.length ? `Confirmados: ${vao.map((p) => esc(p.nome)).join(', ')}.` : 'Sentiremos a falta de vocês!'}</p>
+          ${convite.pessoas.length > vao.length && vao.length ? `<p class="muted">Não vão: ${convite.pessoas.filter((p) => !p.resposta).map((p) => esc(p.nome)).join(', ')}.</p>` : ''}
+          <p class="muted">Se mudar algo, é só abrir este mesmo link de novo.</p></div>`;
+      };
+    }
     const f = $('#rsvpForm'); if (!f) return;
     const s = d.secoes.rsvp;
     f.onsubmit = async (ev) => {

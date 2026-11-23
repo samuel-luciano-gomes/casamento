@@ -169,3 +169,140 @@ create policy "fotos: dono troca" on storage.objects
 create policy "fotos: dono apaga" on storage.objects
   for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- =====================================================================
+-- Convidados por grupo ("Cristina e Família"): cada grupo tem um link próprio (token)
+-- e cada pessoa do grupo confirma separadamente. lista = principal ou reserva (suplentes).
+-- =====================================================================
+create table public.grupos (
+  id            uuid primary key default gen_random_uuid(),
+  site_id       uuid not null references public.sites (id) on delete cascade,
+  nome          text not null check (char_length(btrim(nome)) between 1 and 120),
+  telefone      text check (char_length(telefone) <= 30),
+  email         text check (char_length(email) <= 200),
+  lista         text not null default 'principal' check (lista in ('principal', 'reserva')),
+  token         text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  convidado_em  timestamptz,                 -- quando o convite foi enviado
+  respondido_em timestamptz,
+  mensagem      text check (char_length(mensagem) <= 1000),
+  observacao    text check (char_length(observacao) <= 1000),
+  criado_em     timestamptz not null default now(),
+  unique (id, site_id)
+);
+create index grupos_site on public.grupos (site_id);
+
+create table public.pessoas (
+  id            uuid primary key default gen_random_uuid(),
+  grupo_id      uuid not null,
+  site_id       uuid not null,
+  nome          text not null check (char_length(btrim(nome)) between 1 and 120),
+  crianca       boolean not null default false,
+  resposta      boolean,                    -- null = ainda não respondeu
+  respondido_em timestamptz,
+  mesa          text check (char_length(mesa) <= 40),
+  ordem         smallint not null default 0,
+  foreign key (grupo_id, site_id) references public.grupos (id, site_id) on delete cascade
+);
+create index pessoas_grupo on public.pessoas (grupo_id);
+create index pessoas_site on public.pessoas (site_id);
+
+alter table public.grupos enable row level security;
+alter table public.pessoas enable row level security;
+create policy "grupos: só os noivos" on public.grupos for all to authenticated
+  using (public.e_dono(site_id)) with check (public.e_dono(site_id));
+create policy "pessoas: só os noivos" on public.pessoas for all to authenticated
+  using (public.e_dono(site_id)) with check (public.e_dono(site_id));
+grant select, insert, update, delete on public.grupos, public.pessoas to authenticated;
+
+-- Convidado abre o link do convite: vê só o próprio grupo.
+create or replace function public.ler_convite(p_token text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'site_id', g.site_id, 'grupo', g.nome, 'respondido', g.respondido_em is not null, 'mensagem', g.mensagem,
+    'pessoas', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nome', p.nome, 'crianca', p.crianca, 'resposta', p.resposta) order by p.ordem, p.nome)
+                         from public.pessoas p where p.grupo_id = g.id), '[]'::jsonb))
+  from public.grupos g join public.sites s on s.id = g.site_id
+  where g.token = p_token and s.publicado;
+$$;
+grant execute on function public.ler_convite(text) to anon, authenticated;
+
+-- Convidado responde por pessoa: p_respostas = [{"id": "<pessoa>", "vai": true|false}, ...]
+create or replace function public.responder_convite(p_token text, p_respostas jsonb, p_mensagem text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare g public.grupos; r jsonb; n integer := 0;
+begin
+  select gr.* into g from public.grupos gr where gr.token = p_token;
+  if g.id is null or not public.secao_aberta(g.site_id, 'rsvp') then raise exception 'convite indisponível'; end if;
+  if jsonb_typeof(p_respostas) <> 'array' or jsonb_array_length(p_respostas) > 50 then raise exception 'respostas inválidas'; end if;
+  for r in select * from jsonb_array_elements(p_respostas) loop
+    update public.pessoas set resposta = (r ->> 'vai')::boolean, respondido_em = now()
+     where id = (r ->> 'id')::uuid and grupo_id = g.id;
+    if found then n := n + 1; end if;
+  end loop;
+  update public.grupos set respondido_em = now(),
+         mensagem = coalesce(nullif(btrim(coalesce(p_mensagem, '')), ''), mensagem)
+   where id = g.id;
+  return jsonb_build_object('atualizadas', n);
+end $$;
+grant execute on function public.responder_convite(text, jsonb, text) to anon, authenticated;
+
+-- =====================================================================
+-- Planejamento privado do casal (orçamento, calendário, mesas, lembretes): um documento por site.
+-- =====================================================================
+create table public.planejamento (
+  site_id       uuid primary key references public.sites (id) on delete cascade,
+  dados         jsonb not null default '{}'::jsonb,
+  atualizado_em timestamptz not null default now()
+);
+alter table public.planejamento enable row level security;
+create policy "planejamento: só os noivos" on public.planejamento for all to authenticated
+  using (public.e_dono(site_id)) with check (public.e_dono(site_id));
+grant select, insert, update, delete on public.planejamento to authenticated;
+
+-- =====================================================================
+-- Suporte: equipe (admins), chat dos casais logados e contatos de visitantes da página inicial.
+-- =====================================================================
+create table public.admins (user_id uuid primary key references auth.users (id) on delete cascade);
+alter table public.admins enable row level security;     -- ninguém lê pela API; o cadastro é feito no SQL Editor
+
+create or replace function public.e_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+grant execute on function public.e_admin() to anon, authenticated;
+
+create table public.suporte_mensagens (
+  id        bigint generated always as identity primary key,
+  conversa  uuid not null references auth.users (id) on delete cascade,   -- a conta do casal
+  autor     text not null check (autor in ('cliente', 'suporte')),
+  email     text check (char_length(email) <= 200),
+  texto     text not null check (char_length(btrim(texto)) between 1 and 4000),
+  lida      boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+create index suporte_conversa on public.suporte_mensagens (conversa, criado_em);
+alter table public.suporte_mensagens enable row level security;
+create policy "suporte: ver a própria conversa ou ser da equipe" on public.suporte_mensagens for select to authenticated
+  using (conversa = (select auth.uid()) or public.e_admin());
+create policy "suporte: casal escreve na própria conversa" on public.suporte_mensagens for insert to authenticated
+  with check ((autor = 'cliente' and conversa = (select auth.uid()) and not lida) or (autor = 'suporte' and public.e_admin()));
+create policy "suporte: marcar como lida" on public.suporte_mensagens for update to authenticated
+  using (conversa = (select auth.uid()) or public.e_admin()) with check (conversa = (select auth.uid()) or public.e_admin());
+grant select, insert on public.suporte_mensagens to authenticated;
+grant update (lida) on public.suporte_mensagens to authenticated;
+
+create table public.contatos (
+  id         bigint generated always as identity primary key,
+  nome       text not null check (char_length(btrim(nome)) between 2 and 120),
+  contato    text not null check (char_length(btrim(contato)) between 5 and 200),
+  texto      text not null check (char_length(btrim(texto)) between 2 and 2000),
+  origem     text check (char_length(origem) <= 40),
+  respondido boolean not null default false,
+  criado_em  timestamptz not null default now()
+);
+alter table public.contatos enable row level security;
+create policy "contatos: visitante envia" on public.contatos for insert to anon, authenticated with check (not respondido);
+create policy "contatos: equipe lê" on public.contatos for select to authenticated using (public.e_admin());
+create policy "contatos: equipe marca respondido" on public.contatos for update to authenticated using (public.e_admin()) with check (public.e_admin());
+grant insert on public.contatos to anon, authenticated;
+grant select, update on public.contatos to authenticated;

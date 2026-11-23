@@ -65,6 +65,8 @@
         <button data-aba="convidados">Convidados <span class="contador" id="cntConv"></span></button>
         <button data-aba="presentes">Presentes <span class="contador" id="cntPres"></span></button>
         <button data-aba="recados">Recados <span class="contador alerta" id="cntRec"></span></button>
+        <button data-aba="festa">Festa</button>
+        <button data-aba="ajuda">Ajuda <span class="contador alerta" id="cntAjuda"></span></button>
       </nav>
       <div class="topo-acoes">
         <label class="chave" title="Quando ligado, qualquer pessoa com o endereço vê o site">
@@ -89,18 +91,7 @@
       <button class="btn btn-sm botao-previa" id="botaoPrevia">Ver prévia</button>
     </section>
 
-    <section class="aba" id="abaConvidados" hidden>
-      <div class="conteudo">
-        <div class="stats" id="stats"></div>
-        <div class="filtros">
-          <input type="search" id="busca" placeholder="Buscar pelo nome">
-          <select id="filtro"><option value="">Todos</option><option value="sim">Vão</option><option value="nao">Não vão</option></select>
-          <button class="btn btn-line btn-sm" id="exportar">Baixar planilha</button>
-          <button class="btn btn-line btn-sm" id="recarregarConv">Atualizar</button>
-        </div>
-        <div class="tabela-wrap"><table class="tabela" id="tabelaConv"></table></div>
-      </div>
-    </section>
+    <section class="aba" id="abaConvidados" hidden></section>
 
     <section class="aba" id="abaPresentes" hidden>
       <div class="conteudo">
@@ -117,6 +108,9 @@
         <div class="recados" id="listaRecados"></div>
       </div>
     </section>
+
+    <section class="aba" id="abaFesta" hidden></section>
+    <section class="aba" id="abaAjuda" hidden></section>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -126,5 +120,9 @@
   <script src="assets/config.js"></script>
   <script src="assets/padrao.js"></script>
   <script src="assets/painel.js"></script>
+  <script src="assets/plano.js"></script>
+  <script src="assets/convidados.js"></script>
+  <script src="assets/festa.js"></script>
+  <script src="assets/suporte.js"></script>
 </body>
 </html>

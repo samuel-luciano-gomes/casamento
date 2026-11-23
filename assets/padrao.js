@@ -55,7 +55,7 @@
               cupom: 'Informe “Casamento Ana e Pedro” e ganhe 10% de desconto', link: '', telefone: '', obs: '' },
           ] },
         padrinhos: { ativo: false, titulo: 'Padrinhos', texto: '', itens: [] },
-        rsvp: { ativo: true, titulo: 'Confirme sua presença', texto: '', prazo: '', pedirTelefone: false, whatsapp: '' },
+        rsvp: { ativo: true, titulo: 'Confirme sua presença', texto: '', prazo: '', formAberto: true, pedirTelefone: false, whatsapp: '' },
         presentes: { ativo: true, titulo: 'Lista de presentes',
           texto: 'Sua presença é o nosso maior presente. Se quiser nos presentear, escolha um item: dá para comprar o presente na loja ou contribuir por PIX.',
           pix: { chave: '', titular: '', cidade: '', banco: '' }, mostrarQr: true, entrega: '',
