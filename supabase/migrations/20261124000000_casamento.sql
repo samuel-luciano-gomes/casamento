@@ -56,7 +56,7 @@ create or replace function public.e_dono(p_site uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.sites s where s.id = p_site and s.dono = auth.uid());
 $$;
-grant execute on function public.e_dono(uuid) to authenticated;
+grant execute on function public.e_dono(uuid) to anon, authenticated;   -- anon: a regra de leitura dos recados também a consulta (para visitante dá sempre falso)
 
 -- Confirmações de presença: qualquer convidado envia; só os noivos leem.
 create table public.confirmacoes (
